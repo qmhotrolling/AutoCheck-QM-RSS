@@ -186,7 +186,7 @@ export const LEVELS_DICT: Record<string, string> = {
 
 export const DETAILS_DICT: Record<string, string> = {
   'K': 'Kelebaran / Ukuran Cacat (misal: K20MM berarti Kelebaran Cacat 20mm)',
-  'JD': 'Cacat berkelanjutan (khusus R23, R11, R20-2, R51, D03, D21, D38)',
+  'JD': 'Cacat berkelanjutan (khusus R23, R11, R20-2, R20-3, R51, D03, D21, D38)',
   'JB': 'Jarak Samping (Pinggiran sambungan menekuk / melipat, misal: JB10MM)',
   'ZQ': 'Siklus (khusus R13, R23, misal: ZQ1900MM)',
   'SD': 'Kedalaman (khusus S11, misal: SD20MM)',
@@ -1547,12 +1547,12 @@ export function parseEntry(
             }
           }
           if (isJD) {
-            const allowedJDStands = ['R23', 'R11', 'R20-2', 'R51', 'D03', 'D21', 'D38'];
+            const allowedJDStands = ['R23', 'R11', 'R20-2', 'R20-3', 'R51', 'D03', 'D21', 'D38'];
             const isStandAllowedForJD = allowedJDStands.some(allowed => 
               entry.standCode === allowed || entry.standCode?.startsWith(allowed + '-')
             );
             if (!isStandAllowedForJD) {
-              partErrors.push(`Kode detail "JD" (Cacat berkelanjutan) hanya diperbolehkan khusus untuk cacat R23, R11, R20-2, R51, D03, D21, dan D38.`);
+              partErrors.push(`Kode detail "JD" (Cacat berkelanjutan) hanya diperbolehkan khusus untuk cacat R23, R11, R20-2, R20-3, R51, D03, D21, dan D38.`);
               allPartsValid = false;
             }
           }
@@ -2203,7 +2203,8 @@ export function parseEntry(
   }
 
   // YWI Validation Rules for R18 and R52 (S04 is flexible/optional, so no compulsory meter rules are enforced on S04)
-  const coreStatusRemarks = parsedRemarks.join(' ');
+  // Exclude trailing YQC / YQC\d+M status codes so R18/R52/S04 entries ending in YQC do not trigger meter remark errors
+  const coreStatusRemarks = parsedRemarks.filter((r) => !/^YQC(\d+M)?$/i.test(r)).join(' ');
   if (isYwi && ['R18', 'R52'].includes(baseStandForLevel)) {
     if (entry.severityLevel === 'H') {
       const isEkor = entry.idCode && entry.idCode.toUpperCase().startsWith('W');
@@ -3069,6 +3070,11 @@ function stripJEJ(raw: string): string {
 
 function ensureJEJ(raw: string): string {
   const clean = stripJEJ(raw);
+  const trailingYqcMatch = clean.match(/\s+(YQC(?:\d+M)?)$/i);
+  if (trailingYqcMatch && trailingYqcMatch.index !== undefined) {
+    const before = clean.slice(0, trailingYqcMatch.index).trim();
+    return `${before} JEJ ${trailingYqcMatch[1].toUpperCase()}`;
+  }
   return `${clean} JEJ`;
 }
 
@@ -3470,10 +3476,12 @@ export function autoFixEntry(rawEntry: string, isYwi: boolean = false): string {
 
   let finalDetailParts = [...fixedDetailParts];
   let finalRemarkTokens = [...remarkTokens];
+  const isYqcToken = (tok: string) => /^YQC(\d+M)?$/i.test(tok);
+  const trailingYqcTokens = remarkTokens.filter(isYqcToken);
 
   if (isEkorTarget) {
-    // 1. Clean existing ZL, CJX, JEJ from finalRemarkTokens
-    finalRemarkTokens = finalRemarkTokens.filter(r => r !== 'ZL' && r !== 'CJX' && r !== 'JEJ');
+    // 1. Clean existing ZL, CJX, JEJ, and YQC (re-appended at end) from finalRemarkTokens
+    finalRemarkTokens = finalRemarkTokens.filter(r => r !== 'ZL' && r !== 'CJX' && r !== 'JEJ' && !isYqcToken(r));
 
     // 2. Clean existing JYQC from finalDetailParts
     finalDetailParts = finalDetailParts.map(p => (p || '').toUpperCase().split('/')).flat().filter(p => p && p !== 'JYQC');
@@ -3492,11 +3500,12 @@ export function autoFixEntry(rawEntry: string, isYwi: boolean = false): string {
       // Default to ZL
       finalRemarkTokens.push('ZL');
     }
+    finalRemarkTokens.push(...trailingYqcTokens);
   }
 
   if (isYwiTarget && meterVal !== null && !isEkorTarget) {
-    // 1. Clean existing ZL, CJX, JEJ from finalRemarkTokens
-    finalRemarkTokens = finalRemarkTokens.filter(r => r !== 'ZL' && r !== 'CJX' && r !== 'JEJ');
+    // 1. Clean existing ZL, CJX, JEJ, and YQC (re-appended at end) from finalRemarkTokens
+    finalRemarkTokens = finalRemarkTokens.filter(r => r !== 'ZL' && r !== 'CJX' && r !== 'JEJ' && !isYqcToken(r));
 
     // 2. Clean existing JYQC from finalDetailParts
     finalDetailParts = finalDetailParts.map(p => (p || '').toUpperCase().split('/')).flat().filter(p => p && p !== 'JYQC');
@@ -3518,11 +3527,12 @@ export function autoFixEntry(rawEntry: string, isYwi: boolean = false): string {
     } else if (meterVal > 25) {
       finalRemarkTokens.push('JEJ');
     }
+    finalRemarkTokens.push(...trailingYqcTokens);
   }
 
   if (isHpTarget && meterVal !== null && !isEkorTarget) {
-    // 1. Clean existing ZL, CJX, JEJ from finalRemarkTokens
-    finalRemarkTokens = finalRemarkTokens.filter(r => r !== 'ZL' && r !== 'CJX' && r !== 'JEJ');
+    // 1. Clean existing ZL, CJX, JEJ, and YQC (re-appended at end) from finalRemarkTokens
+    finalRemarkTokens = finalRemarkTokens.filter(r => r !== 'ZL' && r !== 'CJX' && r !== 'JEJ' && !isYqcToken(r));
 
     // 2. Clean existing JYQC from finalDetailParts
     finalDetailParts = finalDetailParts.map(p => (p || '').toUpperCase().split('/')).flat().filter(p => p && p !== 'JYQC');
@@ -3537,6 +3547,7 @@ export function autoFixEntry(rawEntry: string, isYwi: boolean = false): string {
     } else if (meterVal > 25) {
       finalRemarkTokens.push('JEJ');
     }
+    finalRemarkTokens.push(...trailingYqcTokens);
   }
 
   // Assemble fixed core

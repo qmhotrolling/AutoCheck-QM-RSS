@@ -27,27 +27,31 @@ function generate() {
   const targets = [
     {
       name: 'app_logo.jpg',
-      cmd: `convert "${SOURCE_IMAGE}" -resize 1004x1004 -background white -gravity center -extent 1024x1024 "${path.join(PUBLIC_DIR, 'app_logo.jpg')}"`
+      cmd: `convert "${SOURCE_IMAGE}" -resize 512x512 -background white -gravity center -extent 512x512 -strip -quality 82 "${path.join(PUBLIC_DIR, 'app_logo.jpg')}"`
     },
     {
       name: 'app_logo.png',
-      cmd: `convert "${SOURCE_IMAGE}" -resize 1004x1004 -background white -gravity center -extent 1024x1024 "${path.join(PUBLIC_DIR, 'app_logo.png')}"`
+      cmd: `convert "${SOURCE_IMAGE}" -resize 512x512 -background white -gravity center -extent 512x512 -strip -colors 256 "${path.join(PUBLIC_DIR, 'app_logo.png')}"`
     },
     {
       name: 'app_logo_512.png',
-      cmd: `convert "${SOURCE_IMAGE}" -resize 502x502 -background white -gravity center -extent 512x512 "${path.join(PUBLIC_DIR, 'app_logo_512.png')}"`
+      cmd: `convert "${SOURCE_IMAGE}" -resize 502x502 -background white -gravity center -extent 512x512 -strip -colors 256 "${path.join(PUBLIC_DIR, 'app_logo_512.png')}"`
     },
     {
       name: 'app_logo_192.png',
-      cmd: `convert "${SOURCE_IMAGE}" -resize 188x188 -background white -gravity center -extent 192x192 "${path.join(PUBLIC_DIR, 'app_logo_192.png')}"`
+      cmd: `convert "${SOURCE_IMAGE}" -resize 188x188 -background white -gravity center -extent 192x192 -strip -colors 256 "${path.join(PUBLIC_DIR, 'app_logo_192.png')}"`
     },
     {
       name: 'apple-touch-icon.png',
-      cmd: `convert "${SOURCE_IMAGE}" -resize 152x152 -background white -gravity center -extent 180x180 "${path.join(PUBLIC_DIR, 'apple-touch-icon.png')}"`
+      cmd: `convert "${SOURCE_IMAGE}" -resize 152x152 -background white -gravity center -extent 180x180 -strip -colors 256 "${path.join(PUBLIC_DIR, 'apple-touch-icon.png')}"`
     },
     {
       name: 'favicon.png',
-      cmd: `convert "${SOURCE_IMAGE}" -resize 32x32 -background white -gravity center -extent 32x32 "${path.join(PUBLIC_DIR, 'favicon.png')}"`
+      cmd: `convert "${SOURCE_IMAGE}" -resize 32x32 -background white -gravity center -extent 32x32 -strip -colors 128 "${path.join(PUBLIC_DIR, 'favicon.png')}"`
+    },
+    {
+      name: 'favicon.ico',
+      cmd: `convert "${SOURCE_IMAGE}" -resize 48x48 -background white -gravity center -extent 48x48 -strip -define icon:auto-resize=48,32,16 "${path.join(PUBLIC_DIR, 'favicon.ico')}"`
     }
   ];
 

@@ -366,12 +366,12 @@ const DEFECT_RULES: DefectRule[] = [
     category: 'PERMUKAAN',
     color: 'indigo',
     points: [
-      { html: 'Kategori Cacat Permukaan, sub-kode hanya ada <b>R20-2</b>, <b>R20-3</b>, dan <b>R20-4</b>.', examples: ['R20-2 DA 003050 H/JD', 'R20-3 DA 002005 M', 'R20-4 DA 004008 H'] },
-      { html: 'Khusus sub-kode <b>R20-2</b> diperbolehkan menggunakan kode detail <b>JD</b> (Cacat berkelanjutan).', examples: ['R20-2 DA 003050 H/JD'] }
+      { html: 'Kategori Cacat Permukaan, sub-kode hanya ada <b>R20-2</b>, <b>R20-3</b>, dan <b>R20-4</b>.', examples: ['R20-2 DA 003050 H/JD', 'R20-3 DA 002005 M/JD', 'R20-4 DA 004008 H'] },
+      { html: 'Khusus sub-kode <b>R20-2</b> dan <b>R20-3</b> diperbolehkan menggunakan kode detail <b>JD</b> (Cacat berkelanjutan).', examples: ['R20-2 DA 003050 H/JD', 'R20-3 DA 002005 M/JD'] }
     ],
     examples: [
       'R20-2 DA 003050 H/JD',
-      'R20-3 DA 002005 M',
+      'R20-3 DA 002005 M/JD',
       'R20-4 DA 004008 H'
     ]
   },
@@ -986,10 +986,10 @@ export default function DictionaryPanel({ onSelectExample }: DictionaryPanelProp
               key={tab}
               type="button"
               onClick={() => setActiveTab(tab)}
-              className={`px-3 py-2.5 text-[10px] sm:text-xs font-bold tracking-wider rounded-xl border transition-all cursor-pointer flex items-center justify-center gap-1.5 w-full shadow-2xs hover:scale-[1.01] active:scale-[0.99] ${
+              className={`px-3 py-2.5 text-[10px] sm:text-xs tracking-wider rounded-xl border transition-all cursor-pointer flex items-center justify-center gap-1.5 w-full hover:scale-[1.01] active:scale-[0.99] ${
                 isActive
-                  ? 'bg-slate-900 text-white border-slate-900'
-                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-55 hover:border-slate-300'
+                  ? 'bg-indigo-50 text-indigo-700 border-indigo-200 font-extrabold shadow-xs'
+                  : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100/70 hover:text-slate-900 font-semibold shadow-2xs'
               }`}
             >
               {config.icon}

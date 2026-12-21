@@ -1,5 +1,5 @@
 // Simple Service Worker for PWA compliance and installation
-const CACHE_NAME = 'autocheckpro-cache-v12';
+const CACHE_NAME = 'autocheckpro-cache-v14';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
@@ -35,7 +35,6 @@ self.addEventListener('activate', (event) => {
       );
     })
   );
-  self.clients.claim();
 });
 
 // Fetch Event - Network first fallback to cache

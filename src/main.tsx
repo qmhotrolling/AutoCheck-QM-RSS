@@ -24,9 +24,17 @@ if (typeof window !== 'undefined') {
   }, { passive: true });
 }
 
-// Register Service Worker for PWA support
+// Register Service Worker for PWA support on production hosts only (prevents reload loops in dev preview)
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
+    const host = window.location.hostname;
+    const isDevHost = host === 'localhost' || host === '127.0.0.1' || host.startsWith('ais-dev-');
+    if (isDevHost) {
+      navigator.serviceWorker.getRegistrations().then((regs) => {
+        regs.forEach((reg) => reg.unregister().catch(() => {}));
+      }).catch(() => {});
+      return;
+    }
     navigator.serviceWorker.register('/sw.js')
       .then((registration) => {
         console.log('Service Worker registered successfully with scope:', registration.scope);

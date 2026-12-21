@@ -1185,7 +1185,9 @@ export default function SpecificationPanel() {
                                 {row.targetWidthStr}
                               </span>
                               {!/^\d{4}$/.test(row.targetWidthStr) && (
-                                <AlertTriangle className="h-3 w-3 sm:h-4 sm:w-4 text-rose-500 shrink-0" title="Kelebaran harus berupa 4 digit" />
+                                <span title="Kelebaran harus berupa 4 digit" className="inline-flex shrink-0">
+                                  <AlertTriangle className="h-3 w-3 sm:h-4 sm:w-4 text-rose-500" />
+                                </span>
                               )}
                             </div>
                           </td>
@@ -1197,7 +1199,9 @@ export default function SpecificationPanel() {
                                 {row.targetThicknessStr}
                               </span>
                               {!/^\d{1,2}\.\d{2}$/.test(row.targetThicknessStr.trim()) && (
-                                <AlertTriangle className="h-3 w-3 sm:h-4 sm:w-4 text-rose-500 shrink-0" title="Pengecekan ketebalan wajib menggunakan tanda titik desimal (.)" />
+                                <span title="Pengecekan ketebalan wajib menggunakan tanda titik desimal (.)" className="inline-flex shrink-0">
+                                  <AlertTriangle className="h-3 w-3 sm:h-4 sm:w-4 text-rose-500" />
+                                </span>
                               )}
                             </div>
                           </td>
