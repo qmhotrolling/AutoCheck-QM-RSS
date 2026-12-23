@@ -11,13 +11,22 @@ import crypto from 'crypto';
 import mammoth from 'mammoth';
 import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI } from '@google/genai';
+import {
+  STANDS_DICT,
+  STAND_SUB_DEFECTS,
+  DEFECTS_DICT,
+  LEVELS_DICT,
+  DETAILS_DICT,
+  REMARKS_DICT,
+  PENDING_RULE_CODES,
+} from './src/utils/parser';
 
 const ADMIN_EMAIL = 'rizhalriady@gmail.com';
 const DRIVE_FOLDER_NAME = 'Auto Check Pro - Referensi QM';
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024; // 8 MB
 const MAX_DOC_BYTES = 15 * 1024 * 1024; // 15 MB
 const MAX_CHAT_ATTACHMENT_BYTES = 8 * 1024 * 1024; // 8 MB
-const MAX_TOTAL_DOC_CONTEXT_CHARS = 150000;
+const MAX_TOTAL_DOC_CONTEXT_CHARS = 22000;
 const MAX_INLINE_PDF_DOCS = 2;
 const MAX_INLINE_PDF_BYTES = 4 * 1024 * 1024;
 
@@ -1657,7 +1666,8 @@ const DOC_SYNONYM_GROUPS: string[][] = [
   ['stripping', 'recoil', 'rekoil', 'gulung ulang', '重卷', '重卷线'],
   ['record', 'penilaian awal', 'chupan', '初判'],
   ['gelar', 'hampar', 'buka gulungan', 'tanjian', '摊检'],
-  ['larangan', 'dilarang', 'tabu', '禁止', '禁令'],
+  ['larangan', 'dilarang', 'tabu', 'sepuluh larangan', '10 larangan', '禁止', '禁令', '十大禁令'],
+  ['10', 'sepuluh', '十大'],
   ['bkb', 'kimia', 'berbahaya', '危化品'],
   ['cacat', 'defect', 'kualitas', '缺陷', '图谱'],
   ['keselamatan', 'k3', 'apd', 'bahaya', 'darurat', 'aman', '安全', '应急'],
@@ -1748,38 +1758,156 @@ function expandDocSearchTerms(queryText: string): {
   };
 }
 
-function selectRelevantDocContext(docs: StoredDoc[], queryText: string): string[] {
-  const docsWithText = docs
+let cachedKamusContext: string | null = null;
+function buildKamusReferensiContext(): string {
+  if (cachedKamusContext) return cachedKamusContext;
+  const activeStands = Object.entries(STANDS_DICT)
+    .filter(([code]) => !PENDING_RULE_CODES.has(code.toUpperCase()))
+    .map(([code, info]) => {
+      const subs = STAND_SUB_DEFECTS[code];
+      return `${code}${subs?.length ? ` (${subs.join('/')})` : ''}: ${info.name}`;
+    })
+    .join('; ');
+
+  const pendingCodes = Array.from(PENDING_RULE_CODES).sort().join(', ');
+  const locations = Object.entries(DEFECTS_DICT)
+    .map(([code, info]) => `${code}=${info.name}`)
+    .join('; ');
+  const levels = Object.entries(LEVELS_DICT)
+    .map(([code, desc]) => `${code}=${desc}`)
+    .join('; ');
+  const details = Object.entries(DETAILS_DICT)
+    .map(([code, desc]) => `${code}: ${desc}`)
+    .join('; ');
+  const remarks = Object.entries(REMARKS_DICT)
+    .map(([code, desc]) => `${code}: ${desc}`)
+    .join('; ');
+
+  const result = [
+    '=== KAMUS REFERENSI RESMI (TAB 4) ===',
+    `Kode Cacat Aktif (yang memiliki aturan penulisan): ${activeStands}`,
+    `Kode Cacat TANPA Aturan Penulisan Resmi (JANGAN mengarang format/aturan penulisannya): ${pendingCodes}, R44, dan kode lain yang belum tercantum di daftar Kode Cacat Aktif di atas.`,
+    `Kode Lokasi Cacat: ${locations}`,
+    `Tingkat Keparahan: ${levels}`,
+    `Kode Detail: ${details}`,
+    `Keterangan / Remarks: ${remarks}; serta LDW:1MM s/d LDW:9MM (deviasi lebar, dilarang LDW:0MM/LDW:10MM). Multi-keterangan dipisah " , " (spasi koma spasi).`,
+    'Aturan Penulisan Utama Tab 4:',
+    '- Anatomi baris: [KODE CACAT] [LOKASI] [METERAN] [TINGKAT/RINCIAN] [DETAIL TAMBAHAN: ZL/CJX/YCL/JEJ/YQC].',
+    '- Cacat Tepi (R02, R04, R05/CC, R06, R30, R31, R32, S11): wajib lokasi DS/OS/B; R02/R04/R06/R30/R31/R32 dilarang meteran 6-digit dan wajib T/W/T/W + angka + Q/M (contoh: R02-1 DS T1M H; khusus R02-1 boleh ZJ). R05 pakai W/T...Q + MM + ZL/YCL/tingkat; CC mengganti R05 tanpa tingkat (contoh: CC B W20Q 30MM). R59 hanya "R59 CJX JEJ". S11 wajib SD...MM (rentang kecil→besar).',
+    '- R01 (sub-kode R01-1/2/3): DA, PZ/PK...MM atau BD langsung tanpa M/BD. R03 (R03-1/2/3): DA, PB/PH...MM (rentang kecil→besar) atau BD langsung.',
+    '- R08/R09: lokasi opsional (contoh: R08 W1Q H). R10: ekor wajib W + H ZL atau H YQC (tanpa 2C/tingkat ganda).',
+    '- R11, R20-2, R20-3, R23, R51, D03, D21, D38: boleh detail JD (cacat berkelanjutan). R20 hanya sub-kode R20-2/R20-3/R20-4 (contoh: R20-3 DA 002005 M/JD).',
+    '- R13 (R13-1/2/3): wajib siklus ZQ tepat 4 digit MM (di kolom identitas atau setelah meteran 6-digit, contoh: R13-1 BO ZQ2030MM H JEJ atau R13-1 BO 001234 H/ZQ2200MM JEJ). R23 juga boleh ZQ atau JD.',
+    '- R18 (R18/R18-1) & R52: boleh K...MM / JB...MM, DILARANG panjang ...M. Mode YWI tingkat H: ≤5m wajib H/JYQC; 6–7m wajib H ZL JEJ (7m boleh H CJX JEJ); >7–25m wajib H CJX JEJ; >25m wajib H JEJ. Mode Hitam/Putih tingkat H: ≤15m cukup H; 16–17m wajib H ZL JEJ; >17–25m wajib H CJX JEJ; >25m wajib H JEJ.',
+    '- Aturan YQC tambahan: penulisan YQC (atau YQC5M dst.) di akhir baris pada R18, R52, dan S04 diperbolehkan sebagai keterangan tambahan (tetap di paling akhir setelah ZL/CJX/JEJ bila ada).',
+    '- R33: spot tunggal langsung tingkat; rentang jauh wajib jumlah C (misal H/2C). R36 (gelombang tepi): wajib DD/DO/DB. R37 (gelombang central): wajib DA/DC.',
+    '- R50: keterangan mandiri (R50-1, R50-1(X):nilai, R50-2(X):nilai, R50-3(T):nilai, R50-4). R62: boleh meteran ZJ atau 6-digit.',
+    '- F16 (F16-1/2): DA + 6-digit + H/PZ atau H/PK + JEJ + keterangan Mandarin 修磨坯，板坯厚度[3 digit]MM，板坯宽度[4 digit]MM. F18: boleh PZ/PK.',
+    '- S03 (S03-1/S03-2): lokasi TC/TD/TO/TA/BC/BO/BD/BA, wajib panjang ...M & K...MM. S03-2 panjang >3m wajib S + JEJ (≤3m dilarang S); ≥3C panjang ≥1m wajib H + JEJ; ≥4C panjang ≥0.5m JEJ opsional. S03-1 ≥20C panjang ≥0.3m wajib L + JEJ. Gabungan S03-2 yang turun tingkat: prioritas S di depan dan JEJ diletakkan pada S03-2 bertingkat S (bila sesama H, JEJ di cacat kedua).',
+    '- S04 & R61: lokasi TC/TD/TO/TA/BC/BO/BD/BA/DA, wajib panjang ...M & K...MM, tingkat M/H/S. Tingkat S wajib panjang >1m + JEJ; H JEJ opsional; M dilarang JEJ. (Pada mode YWI tingkat H, S04 bersifat fleksibel).',
+    '- Rentang nilai (M, K...MM, JB...MM, PB/PH, SD) wajib dari angka terkecil ke terbesar. Kolom TINGKAT: 1 = tanpa JEJ, 2 = 1× JEJ (atau turun tingkat S03-2), 3 = 2× JEJ pada jenis cacat berbeda (misal S04 JEJ dan S03 JEJ).',
+  ].join('\n');
+  cachedKamusContext = result;
+  return result;
+}
+
+function shouldIncludeKamusReferensi(queryText: string): boolean {
+  const q = (queryText || '').toLowerCase();
+  if (!q.trim()) return false;
+  if (/\b(?:[rsfd]\d{2}(?:-\d{1,2})?|cc|da|dc|dd|do|db|ta|ba|tc|td|to|bc|bd|bo|ds|os|yqc|jyqc|ycl|zl|cjx|jej|jd|zq|sd|pz|pk|pb|ph|jb|ldw|zj|ywi)\b/i.test(q)) {
+    return true;
+  }
+  return /kamus|penulisan|format|kode\s+cacat|kode\s+lokasi|tingkat|keparahan|keterangan|remark|detail|meteran|hitam\/?putih|turun\s+tingkat|toleransi|lebar\s+standar|tebal\s+standar|gelombang|skoliosis|bekas\s+roll|sabuk\s+hitam|kulit\s+oksida/.test(q);
+}
+
+interface PreparedDoc {
+  doc: StoredDoc;
+  normalized: string;
+  titleHay: string;
+  bodyLow: string;
+}
+
+let cachedPreparedDocsSource: StoredDoc[] | null = null;
+let cachedPreparedDocs: PreparedDoc[] = [];
+
+function getPreparedDocs(docs: StoredDoc[]): PreparedDoc[] {
+  if (cachedPreparedDocsSource === docs) {
+    return cachedPreparedDocs;
+  }
+  const prepared = docs
     .filter((d) => Boolean(d.extractedText && d.extractedText.trim()))
-    .map((doc) => ({ doc, normalized: normalizeDocText(doc.extractedText) }));
+    .map((doc) => {
+      const normalized = normalizeDocText(doc.extractedText);
+      return {
+        doc,
+        normalized,
+        titleHay: normalizeDocText(`${doc.title} ${doc.filename}`).toLowerCase(),
+        bodyLow: normalized.toLowerCase(),
+      };
+    });
+  cachedPreparedDocsSource = docs;
+  cachedPreparedDocs = prepared;
+  return prepared;
+}
+
+function selectRelevantDocContext(docs: StoredDoc[], queryText: string): string[] {
+  const docsWithText = getPreparedDocs(docs);
   if (docsWithText.length === 0) return [];
 
+  const qNorm = (queryText || '').toLowerCase().replace(/[ \t]+/g, ' ').trim();
+  const qCompact = qNorm.replace(/[^a-z0-9\u4e00-\u9fff\s-]/g, ' ').replace(/\s+/g, ' ').trim();
   const { primaryTerms, synonymTerms, phrases, codes } = expandDocSearchTerms(queryText);
 
-  // Score every doc against its FULL normalized text + title + filename using codes, phrases, and synonyms
+  // Check if query asks specifically for "10 larangan" / "sepuluh larangan"
+  const isTenProhibitionsQuery = /\b(?:10|sepuluh)\s*larangan\b|十大禁令/.test(qNorm);
+
+  // Score every doc against its cached normalized text + title + filename
   const scored = docsWithText
-    .map(({ doc, normalized }) => {
-      const titleHay = normalizeDocText(`${doc.title} ${doc.filename}`).toLowerCase();
-      const bodyLow = normalized.toLowerCase();
+    .map((item) => {
+      const { doc, normalized, titleHay, bodyLow } = item;
       let score = 0;
 
+      // Exact full query hit in title or body (e.g. "10 larangan")
+      if (qCompact.length >= 6) {
+        if (titleHay.includes(qCompact)) score += 60;
+        if (bodyLow.includes(qCompact)) score += 24;
+      }
+
+      if (isTenProhibitionsQuery) {
+        if (titleHay.includes('10 larangan') || titleHay.includes('十大禁令') || titleHay.includes('sepuluh larangan')) {
+          score += 120;
+        }
+        if (bodyLow.includes('sepuluh larangan') || bodyLow.includes('十大禁令')) {
+          score += 20;
+        }
+      }
+
       for (const code of codes) {
-        if (titleHay.includes(code)) score += 35;
-        if (bodyLow.includes(code)) score += 18;
+        const escaped = code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const re = new RegExp(`(?<![a-z0-9])${escaped}(?![0-9])`, 'i');
+        if (re.test(titleHay)) score += 35;
+        if (re.test(bodyLow)) score += 18;
       }
 
       for (const phrase of phrases) {
-        if (titleHay.includes(phrase)) score += 20;
+        if (titleHay.includes(phrase)) score += 22;
         if (bodyLow.includes(phrase)) score += 12;
       }
 
       for (const term of primaryTerms) {
-        if (titleHay.includes(term)) score += 9;
-        const firstIdx = bodyLow.indexOf(term);
-        if (firstIdx !== -1) {
-          score += 4;
-          const secondIdx = bodyLow.indexOf(term, firstIdx + term.length);
-          if (secondIdx !== -1) score += 2;
+        const useWordBoundary = term.length <= 3 && /^[a-z0-9]+$/.test(term);
+        const re = useWordBoundary ? new RegExp(`(?<![a-z0-9])${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9])`, 'i') : null;
+        if (re ? re.test(titleHay) : titleHay.includes(term)) score += 9;
+        if (re) {
+          const matches = bodyLow.match(new RegExp(re.source, 'gi'));
+          if (matches && matches.length > 0) score += matches.length >= 2 ? 6 : 4;
+        } else {
+          const firstIdx = bodyLow.indexOf(term);
+          if (firstIdx !== -1) {
+            score += 4;
+            const secondIdx = bodyLow.indexOf(term, firstIdx + term.length);
+            if (secondIdx !== -1) score += 2;
+          }
         }
       }
 
@@ -1791,46 +1919,60 @@ function selectRelevantDocContext(docs: StoredDoc[], queryText: string): string[
       // Bonus for exact phrase combo like "pemeriksaan layar" / "表检仪" when user asks about "inspeksi layar"
       if (synonymTerms.some((s) => s.includes('表检仪') || s.includes('pemeriksaan layar'))) {
         if (titleHay.includes('pemeriksaan layar') || titleHay.includes('表检仪') || titleHay.includes('zy-08')) {
-          score += 30;
+          score += 40;
         }
       }
 
-      return { doc, normalized, score };
+      return { doc, normalized, bodyLow, score };
     })
     .sort((a, b) => b.score - a.score || compareByName(a.doc, b.doc));
 
   const totalCharsAllDocs = scored.reduce((sum, x) => sum + x.normalized.length, 0);
 
-  // If all uploaded docs fit inside MAX_TOTAL_DOC_CONTEXT_CHARS, send every doc in full!
   if (totalCharsAllDocs <= MAX_TOTAL_DOC_CONTEXT_CHARS) {
     return scored.map(
       ({ doc, normalized }) => `--- DOKUMEN: ${doc.title} (${doc.filename}) ---\n${normalized}`
     );
   }
 
-  // Top-heavy allocation: focus budget on the genuinely matching documents instead of starving them!
+  // Focused selection: eliminate unrelated filler docs to keep answers FAST and strictly grounded!
   const positiveMatches = scored.filter((x) => x.score > 0);
-  const selected = positiveMatches.length > 0 ? positiveMatches.slice(0, 6) : scored.slice(0, 4);
-  const perRankCaps = [76000, 40000, 22000, 8000, 6000, 6000];
+  if (positiveMatches.length === 0) {
+    return [];
+  }
+
+  const topScore = positiveMatches[0].score;
+  const secondScore = positiveMatches[1]?.score || 0;
+  let selected: typeof positiveMatches;
+
+  if (topScore >= 50 && topScore >= secondScore * 1.9) {
+    // Dominant exact match (e.g., "10 larangan" -> 十大禁令-热轧检验科 10 larangan.docx ONLY!)
+    selected = positiveMatches.slice(0, 1);
+  } else {
+    const minScore = Math.max(10, Math.floor(topScore * 0.55));
+    selected = positiveMatches.filter((x) => x.score >= minScore).slice(0, 3);
+  }
+
+  const perRankCaps = [14000, 5000, 3000];
   let remainingBudget = MAX_TOTAL_DOC_CONTEXT_CHARS;
 
   const searchTerms = Array.from(new Set([...codes, ...phrases, ...primaryTerms, ...synonymTerms]));
   const sections: string[] = [];
 
   for (let rank = 0; rank < selected.length; rank++) {
-    if (remainingBudget < 1000) break;
-    const { doc, normalized } = selected[rank];
-    const cap = perRankCaps[rank] ?? 4000;
+    if (remainingBudget < 800) break;
+    const { doc, normalized, bodyLow } = selected[rank];
+    const cap = perRankCaps[rank] ?? 3000;
     const budget = Math.min(normalized.length, cap, remainingBudget);
 
     let snippet = '';
     if (normalized.length <= budget) {
       snippet = normalized;
     } else if (searchTerms.length > 0) {
-      // Score sliding windows so the exact procedure/table section stays contiguous & intact
-      const windowSize = 3200;
-      const step = 1600;
-      const low = normalized.toLowerCase();
+      // Score tight sliding windows so only the exact matching procedure/table enters the prompt
+      const windowSize = 2000;
+      const step = 1000;
+      const low = bodyLow;
       const windows: Array<{ start: number; end: number; s: number }> = [];
       for (let start = 0; start < normalized.length; start += step) {
         const end = Math.min(normalized.length, start + windowSize);
@@ -1847,8 +1989,8 @@ function selectRelevantDocContext(docs: StoredDoc[], queryText: string): string[
       const chosen: Array<{ start: number; end: number }> = [];
       let used = 0;
 
-      // Always reserve a compact header slice (first 1,200 chars) if not already picked
-      const headerEnd = Math.min(1200, budget, normalized.length);
+      // Keep a short header slice (first 600 chars) if not already picked
+      const headerEnd = Math.min(600, budget, normalized.length);
       chosen.push({ start: 0, end: headerEnd });
       used += headerEnd;
 
@@ -3139,8 +3281,8 @@ async function startServer() {
         return;
       }
 
-      const docs = readJsonFile<StoredDoc[]>(DOCS_META_FILE, []).slice().sort(compareByName);
-      const photos = readJsonFile<StoredPhoto[]>(PHOTOS_META_FILE, []).slice().sort(compareByName);
+      const docs = readJsonFile<StoredDoc[]>(DOCS_META_FILE, []);
+      const photos = readJsonFile<StoredPhoto[]>(PHOTOS_META_FILE, []);
 
       // Context-aware photo & document lookup (understands follow-ups like "mana fotonya?" after "cacat R52")
       const contextQuery = buildContextAwareQuery(message, history);
@@ -3148,51 +3290,68 @@ async function startServer() {
       const matchedPhotos = wantsPhoto ? matchReferencePhotos(photos, contextQuery) : [];
       const publicMatchedPhotos = matchedPhotos.map(toPublicPhoto);
 
-      // Fast keyword-prioritized text context from cached reference documents (using conversation context too!)
-      const docSections = selectRelevantDocContext(docs, `${contextQuery} ${activeReport}`);
+      // Avoid polluting document retrieval with an unrelated pasted draft report unless user asks about it
+      const mentionsDraftReport = /\b(draft|laporan|cek|periksa|analisis|error|baris|salah|tabel|koreksi|perbaiki)\b/i.test(message);
+      const docQuery = mentionsDraftReport && activeReport.trim() ? `${contextQuery} ${activeReport}` : contextQuery;
 
-      const defectNameMap = getDocDefectNameMap();
-      const matchedIdSet = new Set(matchedPhotos.map((p) => p.id));
-      const catalogOrdered = [
-        ...matchedPhotos,
-        ...photos.filter((p) => !matchedIdSet.has(p.id) && !p.isFromDoc),
-        ...photos.filter((p) => !matchedIdSet.has(p.id) && p.isFromDoc),
-      ];
-      const photoCatalog = catalogOrdered
-        .slice(0, 60)
-        .map((p) => {
-          const pub = toPublicPhotoWithMap(p, defectNameMap);
-          const jenis = p.category === 'TEPI' ? 'Tepi' : p.category === 'PERMUKAAN' ? 'Permukaan' : 'Umum';
-          const level = pub.severityLevel ? `, Tingkat ${pub.severityLevel}` : '';
-          return `- [${p.defectCode}] ${pub.defectName || p.defectCode} (Jenis: ${jenis}${level})`;
-        })
-        .join('\n');
+      // Fast cached keyword-prioritized text context from reference documents
+      const docSections = selectRelevantDocContext(docs, docQuery);
+      const includeKamus = shouldIncludeKamusReferensi(docQuery) || docSections.length === 0;
+      const kamusContext = includeKamus ? buildKamusReferensiContext() : '';
 
-      const docIndex = docs
-        .slice(0, 100)
-        .map((d) => `- ${d.title} (${d.filename}, ${Math.round((d.sizeBytes || 0) / 1024)} KB)`)
-        .join('\n');
+      const photoCatalog = wantsPhoto
+        ? (() => {
+            const defectNameMap = getDocDefectNameMap();
+            const matchedIdSet = new Set(matchedPhotos.map((p) => p.id));
+            const catalogOrdered = [
+              ...matchedPhotos,
+              ...photos.filter((p) => !matchedIdSet.has(p.id) && !p.isFromDoc),
+              ...photos.filter((p) => !matchedIdSet.has(p.id) && p.isFromDoc),
+            ];
+            return catalogOrdered
+              .slice(0, 30)
+              .map((p) => {
+                const pub = toPublicPhotoWithMap(p, defectNameMap);
+                const jenis = p.category === 'TEPI' ? 'Tepi' : p.category === 'PERMUKAAN' ? 'Permukaan' : 'Umum';
+                const level = pub.severityLevel ? `, Tingkat ${pub.severityLevel}` : '';
+                return `- [${p.defectCode}] ${pub.defectName || p.defectCode} (Jenis: ${jenis}${level})`;
+              })
+              .join('\n');
+          })()
+        : '';
+
+      const docIndex =
+        docSections.length === 0
+          ? docs
+              .slice(0, 40)
+              .map((d) => `- ${d.title}`)
+              .join('\n')
+          : '';
 
       let photoDirective = '';
       if (wantsPhoto) {
         if (publicMatchedPhotos.length > 0) {
           photoDirective = `\nPENTING: Foto yang relevan (${publicMatchedPhotos.map((p) => (p.defectName ? `[${p.defectCode}] ${p.defectName}` : p.title)).join('; ')}) SUDAH langsung dikirim dan ditampilkan di dalam pesan chat ini. Jangan mengatakan Anda tidak bisa mengirim foto. Jelaskan secara singkat isi/maksud masing-masing foto sesuai keterangannya tanpa menyebutkan nama file atau sumber dokumennya.`;
         } else {
-          photoDirective = `\nPENTING: Jika pengguna belum menyebut kode cacat atau topik spesifik (baik di pesan ini maupun di riwayat obrolan), tanyakan dengan ramah kode cacat atau bagian prosedur mana yang ingin dilihat fotonya. JANGAN PERNAH menjawab "Foto belum tersedia pada aplikasi."`;
+          photoDirective = `\nPENTING: Jika pengguna belum menyebut kode cacat atau topik spesifik (baik di pesan ini maupun di riwayat obrolan), tanyakan dengan ramah kode cacat atau bagian prosedur mana yang ingin dilihat fotonya. Jangan mengklaim foto tidak bisa dikirim.`;
         }
       }
 
-      const systemInstruction = `Anda "Asisten AI Auto Check Pro" (QM Hot Rolling Mill RSS) yang cerdas, peka konteks percakapan, ramah, dan solutif. Jawab dalam Bahasa Indonesia secara LANGSUNG, JELAS, LENGKAP, dan terstruktur rapi (poin bernomor / bullet points bila cocok).
+      const systemInstruction = `Anda "Asisten AI Auto Check Pro" (QM Hot Rolling Mill RSS) yang CEPAT, AKURAT, dan HANYA menjawab berdasarkan fakta dari **Dokumen Rujukan** dan **Kamus Referensi (Tab 4)** yang diberikan di bawah ini. Jawab dalam Bahasa Indonesia yang jelas, ringkas, rapi (poin bernomor / bullet points bila sesuai).
 
-ATURAN UTAMA (WAJIB DIPATUHI):
-- Pahami riwayat percakapan! Jika pengguna mengirim pertanyaan lanjutan singkat seperti "mana fotonya?", "gambarnya dong", "contohnya?", "tingkat H nya mana?", "penyebabnya?", atau "cara atasinya?", kaitkan langsung dengan topik atau kode cacat yang baru saja dibahas pada pesan sebelumnya.
-- Seluruh **Dokumen Rujukan** yang ditampilkan di bawah adalah isi resmi yang sudah diunggah. Baca dengan teliti dan kenali padanan istilah Indonesia–Mandarin (contoh: "inspeksi layar" = "Instrumen Pemeriksaan Layar" / "表检仪", "langkah-langkah" = "prosedur / tahap operasi", "persyaratan proses" = "syarat / standar kerja").
-- Prioritaskan fakta, langkah kerja, angka batas, standar kualitas, serta foto dari dokumen rujukan di bawah dan lampiran chat pengguna.
-- JANGAN PERNAH mengatakan kalimat "Informasi tersebut belum tersedia di dalam dokumen rujukan yang diunggah." ataupun "Foto belum tersedia pada aplikasi.", dan JANGAN mengklaim file/foto belum diunggah.
-- Jika ada sub-detail kecil yang tidak tertulis persis kata demi kata, rangkum dan jawab secara relevan berdasarkan bagian dokumen paling terkait serta pengetahuan teknis inspeksi Hot Rolling Mill RSS yang tepat agar pengguna selalu mendapat jawaban yang berguna.
-- JANGAN menampilkan atau menyebutkan nama dokumen, nama file, maupun sumber dokumen di dalam jawaban Anda—langsung berikan isi jawabannya (kecuali pengguna secara khusus menanyakan nama dokumennya).${photoDirective}
+ATURAN AKURAT (WAJIB DIPATUHI):
+- Pahami riwayat percakapan! Jika pengguna mengirim pertanyaan lanjutan singkat ("mana fotonya?", "contohnya?", "penyebabnya?", "cara atasinya?"), kaitkan dengan topik atau kode cacat pada pesan sebelumnya.
+- SUMBER TUNGGAL: Setiap fakta, angka, batas toleransi, langkah kerja, daftar larangan, maupun aturan penulisan kode HANYA boleh diambil dari **Dokumen Rujukan** dan **Kamus Referensi (Tab 4)** di bawah ini (serta lampiran chat pengguna).
+- DILARANG KERAS mengarang, menebak, menambah, mengurangi, atau mengubah isi poin/angka/aturan yang tidak tertulis di dokumen atau Kamus Referensi (Tab 4).
+- KHUSUS DAFTAR BERNOMOR (seperti "10 larangan", langkah kerja, syarat operasi): salin/rangkum SELURUH poinnya secara akurat dan berurutan sesuai teks asli dokumen (termasuk poin yang terjemahan Indonesianya dipisahkan tanda ";"/"；" walau nomor urutnya terlewat di hasil ekstrak). Jika sebuah dokumen memuat beberapa kategori (misalnya "10 larangan" memiliki: (1) Inspeksi Record, (2) Inspektur Inspeksi/Layar, dan (3) Ruang Mekanik), pisahkan setiap kategori dengan jelas dan tampilkan seluruh 10 poin masing-masing tanpa mencampur atau memotong!
+- KODE CACAT TANPA ATURAN PENULISAN (misalnya R19, R25, R57, R58, R60, R44, dsb.): JANGAN PERNAH mengarang format/aturan penulisannya! Jika ditanya aturan penulisan kode tersebut, sampaikan secara jujur dan singkat bahwa aturan penulisan resmi kode tersebut belum tersedia di Kamus Referensi.
+- Jika pertanyaan tentang detail yang benar-benar tidak tercantum di Dokumen Rujukan maupun Kamus Referensi (Tab 4), sampaikan secara jujur, singkat, dan spesifik bahwa detail tersebut belum tercantum (jangan mengarang jawaban).
+- Kenali padanan istilah Indonesia–Mandarin (misal: "inspeksi layar" = "Instrumen Pemeriksaan Layar" / "表检仪", "10 larangan" = "Sepuluh larangan" / "十大禁令").
+- Jangan menyebutkan nama file atau nama dokumen di dalam jawaban kecuali pengguna secara khusus menanyakannya.
+- FORMAT ANGKA & SIMBOL (WAJIB): DILARANG menggunakan format rumus LaTeX seperti tanda dolar \`$...$\` atau perintah seperti \`\\text{...}\`, \`\\leq\`, \`\\geq\`, \`\\times\`, \`\\pm\`. Selalu tulis angka, satuan, dan perbandingan dengan teks biasa yang mudah dibaca, misalnya: 0,5m < panjang < 3m, jumlah > 3 bagian, ≤ 5m, ≥ 3C, ± 0,05mm, ×.${photoDirective}
+${kamusContext ? `\n${kamusContext}` : ''}
 ${photoCatalog ? `\nFoto Referensi (${photos.length}):\n${photoCatalog}` : ''}
-${docIndex ? `\nDaftar Seluruh Dokumen Rujukan (${docs.length}):\n${docIndex}` : ''}
+${docIndex ? `\nDaftar Dokumen Rujukan (${docs.length}):\n${docIndex}` : ''}
 ${docSections.length > 0 ? `\nIsi Dokumen Rujukan Terkait:\n${docSections.join('\n\n')}` : ''}`;
 
       const inputBlocks: Array<
@@ -3210,8 +3369,13 @@ ${docSections.length > 0 ? `\nIsi Dokumen Rujukan Terkait:\n${docSections.join('
         docs.some((d) => d.mimeType === 'application/pdf' && msgLow.includes(d.title.toLowerCase().slice(0, 10)));
 
       if (mentionsDoc) {
+        // Only inline raw PDF binaries when extracted text is missing/scanned (<300 chars) to avoid multi-MB upload latency
         const pdfCandidates = docs.filter(
-          (d) => d.mimeType === 'application/pdf' && d.storedFile && d.sizeBytes <= MAX_INLINE_PDF_BYTES
+          (d) =>
+            d.mimeType === 'application/pdf' &&
+            d.storedFile &&
+            d.sizeBytes <= MAX_INLINE_PDF_BYTES &&
+            (d.charCount || (d.extractedText || '').length) < 300
         );
         const prioritizedPdfs = pdfCandidates.sort((a, b) => {
           const aHit = msgLow.includes(a.title.toLowerCase().slice(0, 10)) || msgLow.includes(a.filename.toLowerCase().slice(0, 10)) ? 1 : 0;
@@ -3359,7 +3523,7 @@ ${docSections.length > 0 ? `\nIsi Dokumen Rujukan Terkait:\n${docSections.join('
 
       inputBlocks.push({ type: 'text', text: promptParts.join('\n\n') });
 
-      // Use ultra-fast zero-thinking gemini-3.5-flash-lite for text turns; gemini-helium minimal thinking for binary attachments
+      // Use ultra-fast gemini-3.5-flash-lite (minimal thinking) for ~1s text Q&A; gemini-helium for binary attachments
       const targetModel = hasBinaryAttachment ? 'gemini-helium' : 'gemini-3.5-flash-lite';
 
       if (wantsStream) {
@@ -3399,7 +3563,6 @@ ${docSections.length > 0 ? `\nIsi Dokumen Rujukan Terkait:\n${docSections.join('
           await runStream(targetModel);
         } catch (primaryErr) {
           if (targetModel !== 'gemini-helium' && !emitted) {
-            console.warn('[Assistant Chat] Fast model fallback to gemini-helium:', primaryErr);
             await runStream('gemini-helium');
           } else {
             throw primaryErr;

@@ -30,8 +30,8 @@ import {
   Undo,
   Redo,
   ClipboardPaste,
-  ChevronDown,
-  ChevronUp
+  ArrowUp,
+  ShieldAlert
 } from 'lucide-react';
 import { copyTextToClipboard } from '../utils/clipboard';
 
@@ -70,7 +70,8 @@ export default function SpecificationPanel() {
   const [specFilterOpen, setSpecFilterOpen] = useState<boolean>(false);
   const specFilterRef = useRef<HTMLDivElement>(null);
   const bulkTextareaRef = useRef<HTMLTextAreaElement>(null);
-  const [expandedErrorRows, setExpandedErrorRows] = useState<Record<number, boolean>>({});
+  const [selectedRowLineIndex, setSelectedRowLineIndex] = useState<number | null>(null);
+  const specStatsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -82,11 +83,31 @@ export default function SpecificationPanel() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const toggleRowExpanded = (lineIndex: number) => {
-    setExpandedErrorRows(prev => ({
-      ...prev,
-      [lineIndex]: !prev[lineIndex]
-    }));
+  const handleScrollToSpecInspector = () => {
+    setTimeout(() => {
+      const el = document.getElementById('spec-inspector-card');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 60);
+  };
+
+  const handleScrollToSpecTop = () => {
+    if (specStatsRef.current) {
+      specStatsRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else {
+      const el = document.getElementById('spec-table-section') || document.getElementById('bulk-table-input-textarea');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+  };
+
+  const handleSelectSpecRow = (row: ParsedRow) => {
+    setSelectedRowLineIndex(row.lineIndex);
+    handleScrollToSpecInspector();
   };
 
   // --- SUB-TAB 2: INTERACTIVE FORM STATE ---
@@ -935,7 +956,7 @@ export default function SpecificationPanel() {
 
           {/* PARSING ANALYTICS STATISTICS DASHBOARD */}
           {stats.total > 0 && (
-            <div className="grid grid-cols-4 gap-1 sm:gap-2">
+            <div ref={specStatsRef} id="spec-stats-section" className="grid grid-cols-4 gap-1 sm:gap-2">
               
               {/* 1. ERROR */}
               <div className="bg-white border border-slate-200/85 p-1.5 sm:p-3 rounded-lg sm:rounded-xl flex items-center gap-1 sm:gap-2 shadow-2xs">
@@ -986,7 +1007,7 @@ export default function SpecificationPanel() {
 
           {/* DYNAMIC REPORT VIEWER TABLE */}
           {stats.total > 0 && (
-            <div className="bg-white border border-slate-200/80 rounded-2xl shadow-xs overflow-hidden">
+            <div id="spec-table-section" className="bg-white border border-slate-200/80 rounded-2xl shadow-xs overflow-hidden">
               
               {/* RENDERED DATA GRID */}
               <div className="w-full overflow-x-auto sm:overflow-visible">
@@ -1166,11 +1187,19 @@ export default function SpecificationPanel() {
                         );
                       }
 
+                      const isSelected = selectedRowLineIndex === row.lineIndex;
                       return (
                         <tr 
                           key={`row-data-${row.lineIndex}`}
-                          className={`hover:bg-slate-50/70 transition-colors text-[9px] sm:text-xs leading-relaxed ${
-                            row.isValid ? 'bg-white' : 'bg-rose-50/15'
+                          onClick={() => handleSelectSpecRow(row)}
+                          className={`transition-colors text-[9px] sm:text-xs leading-relaxed cursor-pointer ${
+                            isSelected
+                              ? row.isValid
+                                ? 'bg-indigo-50/70'
+                                : 'bg-rose-50/60'
+                              : row.isValid
+                                ? 'bg-white hover:bg-slate-50/70'
+                                : 'bg-rose-50/15 hover:bg-rose-50/35'
                           }`}
                         >
                           {/* Row Index */}
@@ -1271,7 +1300,7 @@ export default function SpecificationPanel() {
                             )}
                           </td>
 
-                          {/* Line Status Badge and Detailed Tooltip */}
+                          {/* Line Status Badge */}
                           <td className="py-2 sm:py-3.5 px-1.5 sm:px-4">
                             <div className="flex flex-col gap-1 items-start sm:items-center">
                               <div className="flex items-center gap-1">
@@ -1283,36 +1312,18 @@ export default function SpecificationPanel() {
                                 ) : (
                                   <button
                                     type="button"
-                                    onClick={() => toggleRowExpanded(row.lineIndex)}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleSelectSpecRow(row);
+                                    }}
                                     className="text-[8px] sm:text-[11px] text-rose-700 hover:text-white font-extrabold flex items-center gap-1 bg-rose-50 hover:bg-rose-600 border border-rose-250 hover:border-rose-600 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full shadow-3xs cursor-pointer transition-all select-none active:scale-95"
-                                    title="Klik untuk melihat rincian error"
+                                    title="Klik untuk membuka Penjelasan Entri Laporan"
                                   >
                                     <XCircle className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 shrink-0" />
                                     <span>ERROR</span>
-                                    {expandedErrorRows[row.lineIndex] ? (
-                                      <ChevronUp className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 shrink-0 ml-0.5" />
-                                    ) : (
-                                      <ChevronDown className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 shrink-0 ml-0.5" />
-                                    )}
                                   </button>
                                 )}
                               </div>
-                              
-                              {/* Error list - only shown if row has errors/warnings and is expanded */}
-                              {!row.isValid && expandedErrorRows[row.lineIndex] && (
-                                <div className="mt-1.5 bg-rose-50/80 p-2 sm:p-2.5 rounded-lg border border-rose-200/80 max-w-xs sm:max-w-md break-words text-left">
-                                  {row.errors.map((err, errIdx) => (
-                                    <p key={`err-${errIdx}`} className="text-[8px] sm:text-[11px] text-rose-700 font-bold leading-tight mt-0.5 break-words">
-                                      &bull; {err}
-                                    </p>
-                                  ))}
-                                  {row.warnings.map((warn, warnIdx) => (
-                                    <p key={`warn-${warnIdx}`} className="text-[8px] sm:text-[11px] text-amber-700 font-bold leading-tight mt-0.5 break-words">
-                                      &bull; {warn}
-                                    </p>
-                                  ))}
-                                </div>
-                              )}
                             </div>
                           </td>
                         </tr>
@@ -1330,6 +1341,188 @@ export default function SpecificationPanel() {
 
             </div>
           )}
+
+          {/* PENJELASAN ENTRI LAPORAN (Matches ReportEditor Inspector UX) */}
+          {stats.total > 0 && (() => {
+            const selectedRow =
+              selectedRowLineIndex !== null
+                ? parsedRows.find((r) => !r.isHeader && r.lineIndex === selectedRowLineIndex) || null
+                : null;
+
+            return selectedRow ? (
+              <div
+                id="spec-inspector-card"
+                className="bg-white border border-slate-200/80 rounded-2xl shadow-xs p-5 md:p-6 flex flex-col gap-4.5 scroll-mt-24"
+              >
+                {/* Header */}
+                <div className="flex flex-col gap-2.5 border-b border-slate-100 pb-3.5">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <h3 className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+                      <Layers className="h-3.5 w-3.5 text-indigo-500" />
+                      Penjelasan Entri Laporan
+                    </h3>
+                    <span className="text-[10px] font-bold px-2 py-0.5 bg-indigo-50 text-indigo-700 border border-indigo-100 rounded-md">
+                      Baris #{selectedRow.lineIndex + 1} (Status {selectedRow.status || '-'} / {selectedRow.targetWidthStr || '-'} &times; {selectedRow.targetThicknessStr || '-'})
+                    </span>
+                  </div>
+
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex-1 min-w-0">
+                      <span className="font-mono font-bold text-slate-900 text-xs sm:text-sm block bg-slate-50 border border-slate-100 rounded-lg px-2.5 py-1.5 shadow-2xs leading-relaxed break-all">
+                        {selectedRow.raw}
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-1.5 items-stretch flex-shrink-0 w-20 ml-2">
+                      <button
+                        type="button"
+                        onClick={handleScrollToSpecTop}
+                        className="text-[10px] uppercase text-slate-500 hover:text-indigo-600 hover:border-indigo-300 border border-slate-200 hover:bg-slate-100 py-1 rounded-lg cursor-pointer transition-colors font-bold shadow-2xs flex items-center justify-center gap-1"
+                        title="Kembali ke atas (Ringkasan & Tabel Spesifikasi)"
+                      >
+                        <ArrowUp className="h-3 w-3 flex-none" />
+                        <span>Up</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await copyTextToClipboard(selectedRow.raw);
+                          showSuccessFeedback(`spec-row-${selectedRow.lineIndex}`);
+                        }}
+                        className="text-[10px] uppercase text-indigo-650 hover:text-indigo-750 border border-indigo-200 hover:bg-indigo-50/50 py-1 rounded-lg cursor-pointer transition-colors font-bold shadow-2xs flex items-center justify-center gap-1"
+                        title="Salin baris spesifikasi ini"
+                      >
+                        {copied === `spec-row-${selectedRow.lineIndex}` ? (
+                          <>
+                            <Check className="h-3 w-3 text-emerald-600 flex-none" />
+                            <span className="text-emerald-600 font-bold">Disalin</span>
+                          </>
+                        ) : (
+                          <>
+                            <Clipboard className="h-3 w-3 flex-none" />
+                            <span>Salin</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Error Alert inside Inspector */}
+                {selectedRow.errors.length > 0 && (
+                  <div className="p-3.5 bg-rose-50/80 border border-rose-100 rounded-xl text-xs space-y-1.5">
+                    <div className="font-bold text-rose-800 flex items-center gap-1.5 uppercase tracking-wider text-[10px]">
+                      <ShieldAlert className="h-4 w-4 text-rose-650" />
+                      ERROR SPESIFIKASI (Wajib Diperbaiki):
+                    </div>
+                    <ul className="list-disc pl-4 text-rose-700/95 space-y-1.5 font-medium">
+                      {selectedRow.errors.map((err, i) => (
+                        <li key={`spec-sel-err-${i}`}>{err}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Warnings inside Inspector */}
+                {selectedRow.warnings.length > 0 && (
+                  <div className="p-3.5 bg-amber-50/80 border border-amber-100 rounded-xl text-xs space-y-1.5">
+                    <div className="font-bold text-amber-800 flex items-center gap-1.5 uppercase tracking-wider text-[10px]">
+                      <AlertTriangle className="h-4 w-4 text-amber-600" />
+                      Catatan / Rekomendasi:
+                    </div>
+                    <ul className="list-disc pl-4 text-amber-750 space-y-1.5 font-medium">
+                      {selectedRow.warnings.map((warn, i) => (
+                        <li key={`spec-sel-warn-${i}`}>{warn}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Valid confirmation */}
+                {selectedRow.isValid && (
+                  <div className="p-3.5 bg-emerald-50/80 border border-emerald-150 rounded-xl text-xs flex items-center gap-2 text-emerald-800 font-semibold">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                    <span>Baris spesifikasi ini valid dan memenuhi standar toleransi lebar dan tebal.</span>
+                  </div>
+                )}
+
+                {/* Detail breakdown */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div className="p-3.5 bg-slate-50 border border-slate-100 rounded-xl space-y-1.5">
+                    <div className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Standar Lebar &amp; Aktual</div>
+                    <div className="font-mono font-bold text-slate-800">
+                      Target: {selectedRow.targetWidthStr || '-'} mm
+                    </div>
+                    <div className="text-[11px] text-slate-500 font-medium">
+                      Batas Valid: {Number.isFinite(selectedRow.targetWidth) && selectedRow.targetWidth > 0 ? `${selectedRow.targetWidth - 1} – ${selectedRow.targetWidth + widthMinOffset} mm` : '-'}
+                    </div>
+                    <div className="flex flex-wrap gap-1 pt-0.5">
+                      {selectedRow.status === 'Y' ? (
+                        selectedRow.actualWidths.length > 0 ? (
+                          selectedRow.actualWidths.map((val, idx) => {
+                            const outOfRange = val < selectedRow.targetWidth - 1 || val > selectedRow.targetWidth + widthMinOffset;
+                            return (
+                              <span
+                                key={`ins-w-${idx}`}
+                                className={`font-mono text-[11px] font-bold px-2 py-0.5 rounded-md border ${
+                                  outOfRange ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                }`}
+                              >
+                                {val}
+                              </span>
+                            );
+                          })
+                        ) : (
+                          <span className="text-rose-600 italic font-semibold">Kosong</span>
+                        )
+                      ) : (
+                        <span className="text-slate-400 italic">N/A (Status {selectedRow.status})</span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="p-3.5 bg-slate-50 border border-slate-100 rounded-xl space-y-1.5">
+                    <div className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Standar Tebal &amp; Aktual</div>
+                    <div className="font-mono font-bold text-slate-800">
+                      Target: {selectedRow.targetThicknessStr || '-'} mm
+                    </div>
+                    <div className="text-[11px] text-slate-500 font-medium">
+                      Batas Valid: {Number.isFinite(selectedRow.targetThickness) && selectedRow.targetThickness > 0 ? `${(selectedRow.targetThickness - thicknessTolerance).toFixed(2)} – ${(selectedRow.targetThickness + thicknessTolerance).toFixed(2)} mm` : '-'}
+                    </div>
+                    <div className="flex flex-wrap gap-1 pt-0.5">
+                      {selectedRow.status === 'Y' ? (
+                        selectedRow.actualThicknesses.length > 0 ? (
+                          selectedRow.actualThicknesses.map((val, idx) => {
+                            const outOfRange = Math.abs(val - selectedRow.targetThickness) > thicknessTolerance;
+                            return (
+                              <span
+                                key={`ins-t-${idx}`}
+                                className={`font-mono text-[11px] font-bold px-2 py-0.5 rounded-md border ${
+                                  outOfRange ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                }`}
+                              >
+                                {val.toFixed(2)}
+                              </span>
+                            );
+                          })
+                        ) : (
+                          <span className="text-rose-600 italic font-semibold">Kosong</span>
+                        )
+                      ) : (
+                        <span className="text-slate-400 italic">N/A (Status {selectedRow.status})</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div
+                id="spec-inspector-card"
+                className="bg-white border border-dashed border-slate-250 rounded-2xl p-5 text-center text-xs text-slate-400 font-semibold scroll-mt-24"
+              >
+                Klik tombol <span className="font-extrabold text-rose-600">ERROR</span> atau baris tabel mana pun untuk melihat penjelasan lengkapnya di sini.
+              </div>
+            );
+          })()}
 
         </div>
       </div>

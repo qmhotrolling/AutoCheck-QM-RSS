@@ -167,55 +167,79 @@ export default function App() {
 
   return (
     <div
-      className={`${
+      className={`liquid-theme relative ${
         activeTab === 'assistant' ? 'h-dvh overflow-hidden' : 'min-h-screen'
-      } bg-slate-50/50 font-sans text-slate-900 flex flex-col selection:bg-indigo-100 selection:text-indigo-900`}
+      } font-sans text-slate-900 flex flex-col selection:bg-indigo-200/70 selection:text-indigo-950`}
       id="app-root"
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchCancel}
     >
-      {/* SIMPLIFIED HEADER: Logo + Auto Check Pro + QM Hot Rolling RSS + Asisten AI button */}
-      <header className="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-slate-200/80 py-3 px-4 md:px-8 shrink-0 shadow-xs">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+      {/* AMBIENT OPTICAL LIQUID GLASS BACKDROP */}
+      <div className="liquid-ambient-bg" aria-hidden="true">
+        <div className="liquid-ambient-orb liquid-ambient-orb-1" />
+        <div className="liquid-ambient-orb liquid-ambient-orb-2" />
+        <div className="liquid-ambient-orb liquid-ambient-orb-3" />
+      </div>
+
+      {/* SIMPLIFIED HEADER: Logo + Auto Check Pro + QM Hot Rolling RSS + Asisten AI button + TY & QM logos */}
+      <header className="sticky top-0 z-40 liquid-glass-header py-3 px-3 sm:px-4 md:px-8 shrink-0">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <img
-              src="/app_logo_192.png?v=14"
+              src="/assets/aistudio/app_logo_transparent.png"
               alt="Auto Check Pro Logo"
-              className="h-11 w-11 rounded-full object-cover border border-slate-200/70 shadow-sm shrink-0"
+              className="h-11 w-11 object-contain shrink-0 select-none drop-shadow-[0_2px_6px_rgba(15,23,42,0.12)]"
+              draggable={false}
             />
             <div className="flex flex-col leading-tight min-w-0">
-              <h1 className="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight leading-none truncate uppercase">
+              <h1 className="text-xs sm:text-base font-extrabold text-slate-900 tracking-tight leading-none truncate uppercase">
                 Auto Check <span className="text-indigo-600">Pro</span>
               </h1>
-              <p className="text-[10px] sm:text-[11px] text-slate-500 mt-1 font-medium leading-none truncate">
+              <p className="text-[10px] sm:text-[11px] text-slate-600 mt-1 font-medium leading-none truncate">
                 QM Hot Rolling RSS
               </p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => handleTabChange('assistant')}
-            className={`px-2.5 py-1.5 rounded-lg border font-bold tracking-wide flex items-center gap-1.5 shrink-0 transition-all cursor-pointer ${
-              activeTab === 'assistant'
-                ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                : 'bg-indigo-50/80 text-indigo-700 border-indigo-200 hover:bg-indigo-100/80'
-            }`}
-          >
-            <Bot className="h-3.5 w-3.5 shrink-0" />
-            <span className="text-[9px] sm:text-[10px] tracking-wide leading-none whitespace-nowrap font-bold">ASISTEN AI</span>
-          </button>
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => handleTabChange('assistant')}
+              className={`px-2.5 sm:px-3 py-1.5 rounded-full font-bold tracking-wide flex items-center gap-1 sm:gap-1.5 shrink-0 cursor-pointer active:scale-[0.97] ${
+                activeTab === 'assistant'
+                  ? 'liquid-glass-btn-ai-active'
+                  : 'liquid-glass-btn-ai'
+              }`}
+            >
+              <Bot className="h-3.5 w-3.5 shrink-0" />
+              <span className="text-[9px] sm:text-[10px] tracking-wide leading-none whitespace-nowrap font-bold">ASISTEN AI</span>
+            </button>
+            <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+              <img
+                src="/assets/aistudio/file_00000000a39482119eb6f6a8e6b3e10e_daaf71ab.png"
+                alt="Logo"
+                className="h-11 w-11 object-contain shrink-0 select-none drop-shadow-[0_2px_6px_rgba(15,23,42,0.10)]"
+                draggable={false}
+              />
+              <img
+                src="/assets/aistudio/qm_logo_silver.png?v=3"
+                alt="Logo QM"
+                className="h-11 w-11 object-contain shrink-0 select-none drop-shadow-[0_2px_6px_rgba(15,23,42,0.10)]"
+                draggable={false}
+              />
+            </div>
+          </div>
         </div>
       </header>
 
       {/* PRIMARY WORKSPACE */}
       <main
-        className={
+        className={`relative z-10 ${
           activeTab === 'assistant'
-            ? 'flex-1 min-h-0 overflow-hidden px-2.5 pt-2.5 pb-[70px] sm:px-4 md:px-6 md:pt-3'
-            : 'flex-1 overflow-y-auto p-4 md:p-6 pb-24'
-        }
+            ? 'flex-1 min-h-0 overflow-hidden px-2.5 pt-2.5 pb-[86px] sm:px-4 md:px-6 md:pt-3 md:pb-[98px]'
+            : 'flex-1 overflow-y-auto p-4 md:p-6 pb-28 md:pb-32'
+        }`}
       >
         <div className={activeTab === 'assistant' ? 'max-w-7xl mx-auto h-full flex flex-col min-h-0' : 'max-w-7xl mx-auto space-y-6'}>
           <div className={activeTab === 'assistant' ? 'flex-1 min-h-0 h-full' : 'min-h-[460px]'}>
@@ -254,76 +278,76 @@ export default function App() {
         </div>
       </main>
 
-      {/* FOOTER (hidden on Assistant tab so the chat composer sits flush above bottom tabs) */}
+      {/* FOOTER (hidden on Assistant tab so the chat composer sits cleanly above floating dock) */}
       {activeTab !== 'assistant' && (
-        <footer className="bg-white border-t border-slate-200/85 py-4 px-6 mb-[68px] text-center text-slate-500 text-[11px] md:text-xs shrink-0 flex justify-center items-center">
+        <footer className="relative z-10 mx-4 md:mx-6 mb-[86px] md:mb-[98px] rounded-2xl liquid-glass-footer py-3.5 px-6 text-center text-slate-600 text-[11px] md:text-xs shrink-0 flex justify-center items-center">
           <p className="font-medium">© 2026 Quality Management Department — RSS Hot Rolling Division.</p>
         </footer>
       )}
 
-      {/* STICKY BOTTOM NAVIGATION (4 TABS) */}
+      {/* FLOATING iOS 27 LIQUID GLASS BOTTOM NAVIGATION DOCK (4 TABS) */}
       <nav
         aria-label="Navigasi utama"
-        className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-lg px-2 py-2"
+        className="fixed bottom-2.5 md:bottom-3.5 inset-x-0 z-40 px-2.5 sm:px-4 md:px-6 pointer-events-none"
       >
-        <div className="max-w-3xl mx-auto grid grid-cols-4 gap-1.5">
+        <div className="liquid-glass-dock pointer-events-auto max-w-3xl md:max-w-5xl lg:max-w-7xl mx-auto rounded-[26px] md:rounded-[30px] p-1.5 md:p-2 grid grid-cols-4 gap-1 md:gap-2">
           <button
             onClick={() => handleTabChange('editor')}
-            className={`py-2 px-1 rounded-xl border flex flex-col items-center justify-center gap-1 transition-all cursor-pointer active:scale-[0.99] ${
+            className={`py-2 px-1 md:py-3 md:px-4 md:min-h-[50px] rounded-[20px] md:rounded-[22px] flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2.5 cursor-pointer active:scale-[0.97] whitespace-nowrap ${
               activeTab === 'editor'
-                ? 'bg-indigo-50 text-indigo-700 border-indigo-200 font-extrabold shadow-xs'
-                : 'bg-white text-slate-500 border-slate-200 hover:text-slate-900 hover:bg-slate-100/70 font-semibold shadow-2xs'
+                ? 'liquid-glass-tab-active font-extrabold'
+                : 'liquid-glass-tab font-semibold'
             }`}
           >
-            <FileText className={`h-4.5 w-4.5 ${activeTab === 'editor' ? 'text-indigo-600' : 'text-slate-500'}`} />
-            <span className="text-[9px] sm:text-[10px] tracking-wide leading-none">LAPORAN</span>
+            <FileText className={`h-4.5 w-4.5 md:h-5 md:w-5 shrink-0 ${activeTab === 'editor' ? 'text-indigo-600' : 'text-slate-600'}`} />
+            <span className="text-[9px] sm:text-[10px] md:text-xs lg:text-[13px] tracking-wide md:tracking-wider leading-none">LAPORAN</span>
           </button>
 
           <button
             onClick={() => handleTabChange('spec')}
-            className={`py-2 px-1 rounded-xl border flex flex-col items-center justify-center gap-1 transition-all cursor-pointer active:scale-[0.99] ${
+            className={`py-2 px-1 md:py-3 md:px-4 md:min-h-[50px] rounded-[20px] md:rounded-[22px] flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2.5 cursor-pointer active:scale-[0.97] whitespace-nowrap ${
               activeTab === 'spec'
-                ? 'bg-indigo-50 text-indigo-700 border-indigo-200 font-extrabold shadow-xs'
-                : 'bg-white text-slate-500 border-slate-200 hover:text-slate-900 hover:bg-slate-100/70 font-semibold shadow-2xs'
+                ? 'liquid-glass-tab-active font-extrabold'
+                : 'liquid-glass-tab font-semibold'
             }`}
           >
-            <Ruler className={`h-4.5 w-4.5 ${activeTab === 'spec' ? 'text-indigo-600' : 'text-slate-500'}`} />
-            <span className="text-[9px] sm:text-[10px] tracking-wide leading-none">SPESIFIKASI</span>
+            <Ruler className={`h-4.5 w-4.5 md:h-5 md:w-5 shrink-0 ${activeTab === 'spec' ? 'text-indigo-600' : 'text-slate-600'}`} />
+            <span className="text-[9px] sm:text-[10px] md:text-xs lg:text-[13px] tracking-wide md:tracking-wider leading-none">SPESIFIKASI</span>
           </button>
 
           <button
             onClick={() => handleTabChange('analytics')}
-            className={`py-2 px-1 rounded-xl border flex flex-col items-center justify-center gap-1 transition-all cursor-pointer active:scale-[0.99] ${
+            className={`py-2 px-1 md:py-3 md:px-4 md:min-h-[50px] rounded-[20px] md:rounded-[22px] flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2.5 cursor-pointer active:scale-[0.97] whitespace-nowrap ${
               activeTab === 'analytics'
-                ? 'bg-indigo-50 text-indigo-700 border-indigo-200 font-extrabold shadow-xs'
-                : 'bg-white text-slate-500 border-slate-200 hover:text-slate-900 hover:bg-slate-100/70 font-semibold shadow-2xs'
+                ? 'liquid-glass-tab-active font-extrabold'
+                : 'liquid-glass-tab font-semibold'
             }`}
           >
-            <Activity className={`h-4.5 w-4.5 ${activeTab === 'analytics' ? 'text-indigo-600' : 'text-slate-500'}`} />
-            <span className="text-[9px] sm:text-[10px] tracking-wide leading-none">ANALISIS</span>
+            <Activity className={`h-4.5 w-4.5 md:h-5 md:w-5 shrink-0 ${activeTab === 'analytics' ? 'text-indigo-600' : 'text-slate-600'}`} />
+            <span className="text-[9px] sm:text-[10px] md:text-xs lg:text-[13px] tracking-wide md:tracking-wider leading-none">ANALISIS</span>
           </button>
 
           <button
             onClick={() => handleTabChange('dictionary')}
-            className={`py-2 px-1 rounded-xl border flex flex-col items-center justify-center gap-1 transition-all cursor-pointer active:scale-[0.99] ${
+            className={`py-2 px-1 md:py-3 md:px-4 md:min-h-[50px] rounded-[20px] md:rounded-[22px] flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2.5 cursor-pointer active:scale-[0.97] whitespace-nowrap ${
               activeTab === 'dictionary'
-                ? 'bg-indigo-50 text-indigo-700 border-indigo-200 font-extrabold shadow-xs'
-                : 'bg-white text-slate-500 border-slate-200 hover:text-slate-900 hover:bg-slate-100/70 font-semibold shadow-2xs'
+                ? 'liquid-glass-tab-active font-extrabold'
+                : 'liquid-glass-tab font-semibold'
             }`}
           >
-            <Layers className={`h-4.5 w-4.5 ${activeTab === 'dictionary' ? 'text-indigo-600' : 'text-slate-500'}`} />
-            <span className="text-[9px] sm:text-[10px] tracking-wide leading-none">REFERENSI</span>
+            <Layers className={`h-4.5 w-4.5 md:h-5 md:w-5 shrink-0 ${activeTab === 'dictionary' ? 'text-indigo-600' : 'text-slate-600'}`} />
+            <span className="text-[9px] sm:text-[10px] md:text-xs lg:text-[13px] tracking-wide md:tracking-wider leading-none">REFERENSI</span>
           </button>
         </div>
       </nav>
 
-      {/* FLOATING ACTION NOTIFICATION (TOAST FEEDBACK) */}
+      {/* FLOATING LIQUID GLASS NOTIFICATION (TOAST FEEDBACK) */}
       {toast && (
-        <div className="fixed bottom-24 right-4 sm:right-6 z-50 flex items-center gap-2.5 bg-slate-950/95 backdrop-blur-xs text-white text-xs font-bold py-3.5 px-5 rounded-2xl border border-slate-800 shadow-xl animate-in fade-in slide-in-from-bottom-5 duration-300">
+        <div className="fixed bottom-24 md:bottom-28 right-4 sm:right-6 z-50 flex items-center gap-2.5 liquid-glass-toast text-white text-xs font-bold py-3.5 px-5 rounded-full animate-in fade-in slide-in-from-bottom-5 duration-300">
           {toast.type === 'success' ? (
             <Check className="h-4.5 w-4.5 text-emerald-400 flex-shrink-0" />
           ) : (
-            <Info className="h-4.5 w-4.5 text-indigo-400 flex-shrink-0" />
+            <Info className="h-4.5 w-4.5 text-indigo-300 flex-shrink-0" />
           )}
           <span className="tracking-wide font-semibold">{toast.message}</span>
         </div>

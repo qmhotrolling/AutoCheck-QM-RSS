@@ -114,11 +114,6 @@ export const generateRandomLog = () => {
 
   // Diverse realistic error templates violating specific rules from Kamus Referensi
   const errorTemplates = [
-    "1\tR19\tR19 DA 012015 M/H , R20-4 DA 001870 M , R62 TC ZJ M", // R19 aturan penulisan belum dikeluarkan (otomatis error)
-    "1\tR25\tR25 DA 004050 M/H , R20-4 DA 001868 M , R62 TC ZJ M", // R25 aturan penulisan belum dikeluarkan (otomatis error)
-    "1\tR57\tR57 DA 010010 M/H , R20-4 DA 001868 M , R62 TC ZJ M", // R57 aturan penulisan belum dikeluarkan (otomatis error)
-    "1\tR58\tR58 B T1M H , R20-4 DA 001868 M , R62 TC ZJ M", // R58 aturan penulisan belum dikeluarkan (otomatis error)
-    "1\tR60\tR60 OS T1M H , R20-4 DA 001584 M , R62 TC ZJ M", // R60 aturan penulisan belum dikeluarkan (otomatis error)
     "1\tR61\tR61 BO 800800 H , R20-4 DA 001868 M , R62 TC ZJ M", // R61 wajib panjang M dan lebar K...MM (mengikuti S04)
     "1\tR52\tR52 TO 004004 H/1.5M , R20-4 DA 001731 M , R62 TC ZJ M", // R52 dilarang panjang meter M
     "1\tR18\tR18 TO 001001 M/2M , R20-4 DA 001781 M , R62 TC ZJ M", // R18 dilarang panjang meter M
@@ -186,16 +181,17 @@ export default function ReportEditor({
   const [statusFilter, setStatusFilter] = useState<'all' | 'valid' | 'error'>('all');
   const [statusFilterOpen, setStatusFilterOpen] = useState<boolean>(false);
   const statusFilterRef = useRef<HTMLDivElement>(null);
-  const [expandedErrorRows, setExpandedErrorRows] = useState<Record<string, boolean>>({});
-
-  const toggleRowErrorExpanded = (rowId: string) => {
-    setExpandedErrorRows(prev => ({
-      ...prev,
-      [rowId]: !prev[rowId]
-    }));
-  };
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const errorSummaryRef = useRef<HTMLDivElement>(null);
+
+  const handleScrollToInspector = () => {
+    setTimeout(() => {
+      const el = document.getElementById('inspector-card');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 60);
+  };
 
   const handleScrollToErrorSummary = () => {
     if (errorSummaryRef.current) {
@@ -474,6 +470,9 @@ export default function ReportEditor({
   const handleSelectEntry = (entry: ParsedEntry, row: ParsedReportRow) => {
     setSelectedEntryId(entry.id);
     setSelectedRowId(row.id);
+    if (!entry.isValid || !row.isValid) {
+      handleScrollToInspector();
+    }
   };
 
   const handleSelectRow = (row: ParsedReportRow) => {
@@ -486,6 +485,9 @@ export default function ReportEditor({
     } else {
       setSelectedEntryId(null);
     }
+    if (!row.isValid) {
+      handleScrollToInspector();
+    }
   };
 
   const handleNavigateToRow = (row: ParsedReportRow) => {
@@ -494,9 +496,6 @@ export default function ReportEditor({
       setStatusFilter('all');
     }
     setSelectedRowId(row.id);
-    if (!row.isValid) {
-      setExpandedErrorRows(prev => ({ ...prev, [row.id]: true }));
-    }
     
     const invalidEntry = row.entries.find(e => !e.isValid);
     if (invalidEntry) {
@@ -981,7 +980,6 @@ export default function ReportEditor({
                         const isGrade1 = row.tingkat === '1';
                         const hasTingkatError = row.errors.some(err => err.toLowerCase().includes('tingkat'));
                         const hasKodeCacatError = row.errors.some(err => err.toLowerCase().includes('kode cacat'));
-                        const allRowErrors = [...row.errors, ...row.entries.flatMap(e => e.errors)];
 
                         return (
                           <tr
@@ -1091,35 +1089,19 @@ export default function ReportEditor({
                                   )}
                                 </div>
                               ) : (
-                                <div className="flex flex-col items-center justify-center gap-1 sm:gap-1.5 text-left">
+                                <div className="flex flex-col items-center justify-center">
                                   <button
                                     type="button"
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      toggleRowErrorExpanded(row.id);
+                                      handleSelectRow(row);
                                     }}
                                     className="inline-flex items-center gap-0.5 sm:gap-1 px-1 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-extrabold bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-250 hover:border-rose-600 shadow-3xs cursor-pointer transition-all select-none active:scale-95"
-                                    title="Klik untuk melihat rincian error"
+                                    title="Klik untuk membuka Penjelasan Entri Laporan"
                                   >
                                     <XCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3 shrink-0" />
                                     <span>ERROR</span>
-                                    {expandedErrorRows[row.id] ? (
-                                      <ChevronUp className="h-2.5 w-2.5 sm:h-3 sm:w-3 shrink-0 ml-0.5" />
-                                    ) : (
-                                      <ChevronDown className="h-2.5 w-2.5 sm:h-3 sm:w-3 shrink-0 ml-0.5" />
-                                    )}
                                   </button>
-
-                                  {expandedErrorRows[row.id] && (
-                                    <div className="w-full mt-1 bg-rose-50/70 p-1 sm:p-2 rounded-lg border border-rose-100/80 text-[9px] sm:text-[11px] text-rose-700 font-medium space-y-1 text-left animate-in fade-in duration-150 break-words">
-                                      {allRowErrors.map((err, errIdx) => (
-                                        <div key={errIdx} className="flex items-start gap-1 leading-snug">
-                                          <span className="text-rose-500 font-bold shrink-0 mt-0.5">•</span>
-                                          <span className="break-words">{err}</span>
-                                        </div>
-                                      ))}
-                                    </div>
-                                  )}
                                 </div>
                               )}
                             </td>
@@ -1162,13 +1144,13 @@ export default function ReportEditor({
         {/* RIGHT COLUMN: Inspector Detail Panel (5 cols) */}
         <div className="lg:col-span-5">
           {selectedEntry || selectedRow ? (
-            <div className="bg-white border border-slate-200/80 rounded-2xl shadow-xs p-5 md:p-6 flex flex-col gap-4.5 sticky top-24 lg:max-h-[calc(100vh-140px)] lg:overflow-y-auto scrollbar-thin" id="inspector-card">
+            <div className="bg-white border border-slate-200/80 rounded-2xl shadow-xs p-5 md:p-6 flex flex-col gap-4.5 sticky top-24 scroll-mt-24 lg:max-h-[calc(100vh-140px)] lg:overflow-y-auto scrollbar-thin" id="inspector-card">
               {/* Header */}
               <div className="flex flex-col gap-2.5 border-b border-slate-100 pb-3.5">
                 <div className="flex items-center justify-between">
                   <h3 className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
                     <Layers className="h-3.5 w-3.5 text-indigo-500" />
-                    Inspektur Entri Laporan
+                    Penjelasan Entri Laporan
                   </h3>
                   {selectedRow && (
                     <span className="text-[10px] font-bold px-2 py-0.5 bg-indigo-50 text-indigo-700 border border-indigo-100 rounded-md">
@@ -1186,13 +1168,12 @@ export default function ReportEditor({
                   <div className="flex flex-col gap-1.5 items-stretch flex-shrink-0 w-20 ml-2">
                     <button 
                       type="button"
-                      onClick={() => {
-                        setSelectedEntryId(null);
-                        setSelectedRowId(null);
-                      }}
-                      className="text-[10px] uppercase text-slate-500 hover:text-slate-800 border border-slate-200 hover:bg-slate-100 py-1 rounded-lg cursor-pointer transition-colors font-bold shadow-2xs text-center"
+                      onClick={handleScrollToErrorSummary}
+                      className="text-[10px] uppercase text-slate-500 hover:text-indigo-600 hover:border-indigo-300 border border-slate-200 hover:bg-slate-100 py-1 rounded-lg cursor-pointer transition-colors font-bold shadow-2xs flex items-center justify-center gap-1"
+                      title="Kembali ke atas (DITEMUKAN BARIS BERMASALAH)"
                     >
-                      Tutup
+                      <ArrowUp className="h-3 w-3 flex-none" />
+                      <span>Up</span>
                     </button>
                     {selectedEntry && (
                       <button

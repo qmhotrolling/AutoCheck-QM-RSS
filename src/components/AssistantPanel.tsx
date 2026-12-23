@@ -83,14 +83,14 @@ const RELATED_PROMPT_GROUPS: string[][] = [
     'Tunjukkan gambar cacat R04 tingkat H',
     'Contoh foto cacat bekas roll R13?',
     'Tampilkan foto cacat R52 tingkat H',
-    'Contoh gambar cacat gores S04 tingkat M',
+    'Contoh gambar cacat S04 (baja pengelupasan besar)',
     'Tunjukkan foto cacat R18',
     'Foto cacat gelombang tepi R36 tingkat H',
     'Tunjukkan gambar cacat tepi R05',
     'Contoh foto cacat R23 tingkat H/S',
     'Tampilkan gambar cacat R10 tingkat L',
     'Contoh foto cacat R06 tingkat M',
-    'Tunjukkan foto cacat kulit oksida R20-3',
+    'Tunjukkan foto cacat bekas pengelupasan kulit oksida R20',
   ],
   // Penanganan & solusi cacat
   [
@@ -99,8 +99,8 @@ const RELATED_PROMPT_GROUPS: string[][] = [
     'Apa penyebab dan penanganan cacat R18?',
     'Bagaimana penanganan cacat R52 di lini produksi?',
     'Langkah penanganan saat ditemukan cacat S03-2?',
-    'Apa penyebab cacat gores S04 dan cara mencegahnya?',
-    'Bagaimana mengatasi cacat tepi sobek R04?',
+    'Apa penyebab cacat S04 (baja pengelupasan besar) dan cara mengatasinya?',
+    'Bagaimana mengatasi cacat kerusakan transportasi R04?',
     'Apa penyebab cacat bekas roll R13?',
     'Bagaimana menangani cacat R01 dan R03?',
     'Cara membedakan cacat R02-1, R02-2, dan R02-3?',
@@ -108,6 +108,7 @@ const RELATED_PROMPT_GROUPS: string[][] = [
   // SOP, prosedur & keselamatan (APD)
   [
     'Apa saja langkah proses operasi inspeksi layar?',
+    'Apa saja 10 larangan inspeksi record?',
     'Aturan wajib APD sebelum bekerja inspeksi?',
     'Tunjukkan rambu wajib APD di area inspeksi',
     'Persyaratan standar keselamatan saat inspeksi gulungan?',
@@ -248,6 +249,69 @@ function formatTime(iso: string): string {
   } catch {
     return '';
   }
+}
+
+function formatReadableAssistantText(raw: string): string {
+  if (!raw || (!raw.includes('$') && !raw.includes('\\'))) return raw;
+
+  const cleanMathExpr = (expr: string): string => {
+    let s = expr;
+    // Unwrap common text/font wrappers (run twice for nested wrappers)
+    for (let i = 0; i < 2; i++) {
+      s = s.replace(/\\(?:text|mathrm|mathbf|textbf|textit|mathit|operatorname|mbox)\{([^{}]*)\}/g, '$1');
+    }
+    s = s
+      .replace(/\\(?:leq|le)\b/g, '≤')
+      .replace(/\\(?:geq|ge)\b/g, '≥')
+      .replace(/\\(?:neq|ne)\b/g, '≠')
+      .replace(/\\times\b/g, '×')
+      .replace(/\\pm\b/g, '±')
+      .replace(/\\approx\b/g, '≈')
+      .replace(/\\(?:rightarrow|to)\b/g, '→')
+      .replace(/\\cdot\b/g, '·')
+      .replace(/\\div\b/g, '÷')
+      .replace(/\^?\{\s*\\circ\s*\}|\\degree\b|\^\\circ\b/g, '°')
+      .replace(/\\(?:left|right)\b/g, '')
+      .replace(/\\(?:quad|qquad|;|,|:)/g, ' ')
+      .replace(/\\!/g, '')
+      .replace(/\\%/g, '%')
+      .replace(/\\_/g, '_')
+      .replace(/\{([^{}]*)\}/g, '$1')
+      .replace(/\s{2,}/g, ' ')
+      .replace(/\s*([<>≤≥≠=])\s*/g, ' $1 ')
+      .replace(/(\d)\s+(mm|cm|m|kg|%|°)\b/gi, '$1$2')
+      .trim();
+    return s;
+  };
+
+  // Block math $$...$$
+  let out = raw.replace(/\$\$([\s\S]*?)\$\$/g, (_m, inner) => cleanMathExpr(inner));
+
+  // Inline math $...$ (only unwrap when it actually looks like math/LaTeX, preserving normal currency like $100)
+  out = out.replace(/\$([^\n$]{1,200}?)\$/g, (full, inner) => {
+    if (/[\\<>=≤≥≠±×÷≈→^_]/.test(inner) || /\d\s*(?:mm|cm|m|kg)\b/i.test(inner)) {
+      return cleanMathExpr(inner);
+    }
+    return full;
+  });
+
+  // Also clean any stray LaTeX commands left outside $...$
+  if (out.includes('\\')) {
+    out = out
+      .replace(/\\(?:text|mathrm|mathbf|textbf|textit|mathit|operatorname|mbox)\{([^{}]*)\}/g, '$1')
+      .replace(/\\(?:leq|le)\b/g, '≤')
+      .replace(/\\(?:geq|ge)\b/g, '≥')
+      .replace(/\\(?:neq|ne)\b/g, '≠')
+      .replace(/\\times\b/g, '×')
+      .replace(/\\pm\b/g, '±')
+      .replace(/\\approx\b/g, '≈')
+      .replace(/\\(?:rightarrow|to)\b/g, '→')
+      .replace(/\\cdot\b/g, '·')
+      .replace(/\\div\b/g, '÷')
+      .replace(/\\%/g, '%');
+  }
+
+  return out;
 }
 
 function getFileExtension(name: string): string {
@@ -1454,7 +1518,7 @@ export default function AssistantPanel({
           )}
 
           {/* Chat Messages */}
-          <div ref={chatScrollRef} className="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-4 bg-white">
+          <div ref={chatScrollRef} className="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-4 liquid-chat-surface">
             {messages.length === 0 ? (
               <div className="flex items-start gap-2.5 sm:gap-3">
                 <div className="h-9 w-9 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
@@ -1530,7 +1594,7 @@ export default function AssistantPanel({
                   <div
                     className={`max-w-[88%] sm:max-w-[82%] rounded-2xl px-4 py-3 text-xs leading-relaxed shadow-2xs ${
                       msg.role === 'user'
-                        ? 'bg-indigo-600 text-white rounded-br-md'
+                        ? 'liquid-chat-bubble-user rounded-br-md'
                         : msg.isError
                         ? 'bg-rose-50 text-rose-800 border border-rose-200 rounded-bl-md'
                         : 'bg-white text-slate-800 border border-slate-200/80 rounded-bl-md'
@@ -1555,7 +1619,7 @@ export default function AssistantPanel({
                     )}
                     {msg.role === 'assistant' && !msg.isError ? (
                       <div className="chat-markdown text-slate-800">
-                        <ReactMarkdown>{msg.text}</ReactMarkdown>
+                        <ReactMarkdown>{formatReadableAssistantText(msg.text)}</ReactMarkdown>
                       </div>
                     ) : (
                       <p className="whitespace-pre-wrap break-words">{msg.text}</p>
@@ -1659,7 +1723,7 @@ export default function AssistantPanel({
           </div>
 
           {/* Chat Composer */}
-          <div className="border-t border-slate-100 bg-white px-3.5 py-3 space-y-2 shrink-0">
+          <div className="liquid-composer-bar px-3.5 py-3 space-y-2 shrink-0">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 cursor-pointer select-none">
                 <input
@@ -1709,7 +1773,7 @@ export default function AssistantPanel({
                   e.target.value = '';
                 }}
               />
-              <div className="flex-1 flex items-center gap-1.5 rounded-2xl border border-slate-200 bg-white focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-100 pl-2 pr-3 py-1.5 transition-all">
+              <div className="flex-1 flex items-center gap-1.5 rounded-full liquid-composer-pill focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-200/60 pl-2 pr-3 py-1.5 transition-all">
                 <button
                   type="button"
                   onClick={() => chatFileInputRef.current?.click()}
