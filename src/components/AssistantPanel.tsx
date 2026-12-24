@@ -1465,7 +1465,7 @@ export default function AssistantPanel({
               </span>
             </div>
             <h2 className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight leading-tight">
-              Asisten AI Kualitas RSS
+              Asisten AI - QM RSS
             </h2>
             <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
               Respon Cepat • Mendukung Penampilan Foto Referensi Cacat
@@ -1527,26 +1527,14 @@ export default function AssistantPanel({
 
                 <div className="flex-1 min-w-0 space-y-3">
                   {/* Welcome Bubble */}
-                  <div className="rounded-2xl border border-slate-200/80 bg-white shadow-2xs p-4 text-xs leading-relaxed text-slate-700 space-y-2.5">
+                  <div className="rounded-2xl border border-slate-200/80 bg-white shadow-2xs p-4 text-xs leading-relaxed text-slate-700">
                     <p>
-                      Halo rekan kerja! Saya adalah{' '}
-                      <span className="font-semibold text-indigo-600">Asisten AI Kualitas RSS</span>.
-                    </p>
-                    <p>
-                      Ada gejala cacat, SOP pengerolan panas, atau foto referensi cacat yang ingin
-                      Anda tanyakan? Saya dibekali seluruh isi{' '}
+                      Ada gejala cacat, SOP, atau foto referensi cacat yang ingin Anda tanyakan?
+                      Saya dibekali seluruh isi{' '}
                       <span className="font-semibold text-indigo-600">
-                        Buku Panduan Pengerolan Cacat Kualitas RSS 2026
+                        Buku Panduan SOP dan Instruksi Kerja Cacat Kualitas RSS 2026
                       </span>{' '}
                       beserta katalog gambar cacatnya.
-                    </p>
-                    <p className="text-slate-600">
-                      Tanyakan apa saja, misal:{' '}
-                      <em className="italic text-slate-700">&apos;Cara mengatasi gelombang tepi?&apos;</em>{' '}
-                      atau{' '}
-                      <em className="italic text-slate-700">
-                        &apos;Tunjukkan gambar cacat R04 tingkat H&apos;
-                      </em>
                     </p>
                   </div>
 

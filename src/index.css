@@ -287,10 +287,393 @@ html, body {
     0 4px 14px -8px rgba(15, 23, 42, 0.12);
 }
 
-#app-root.liquid-theme main button.bg-white:hover,
-#app-root.liquid-theme main button.bg-slate-50:hover {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.90) 0%, rgba(241, 246, 255, 0.74) 100%);
-  border-color: rgba(255, 255, 255, 0.96);
+/* =====================================================================
+   iOS 27 LIQUID GLASS BUTTON SYSTEM
+   Translucent layered fills, crisp specular rims, spring press feedback
+   (Excludes official .gsi-material-button, overlay icons & inline links)
+   ===================================================================== */
+
+#app-root.liquid-theme button:not(.gsi-material-button) {
+  transition:
+    transform 170ms cubic-bezier(0.16, 1, 0.3, 1),
+    background 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    color 160ms ease,
+    filter 160ms ease,
+    opacity 160ms ease;
+}
+
+#app-root.liquid-theme button:not(.gsi-material-button):not(:disabled):not([class~="absolute"]):not([class~="inset-y-0"]):not([class~="flex-1"]):not([class~="underline"]):active {
+  transform: scale(0.965);
+}
+
+#app-root.liquid-theme button:not(.gsi-material-button):disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: saturate(0.75);
+}
+
+/* 1. Neutral Frosted Glass (bg-white, slate-50/100/200, and bordered utility buttons) */
+#app-root.liquid-theme button:where(:not(.gsi-material-button):not(.liquid-glass-tab):not(.liquid-glass-tab-active):not(.liquid-glass-btn-ai):not(.liquid-glass-btn-ai-active):not([class~="absolute"]):not([class~="inset-y-0"]):not([class~="bg-transparent"])):where(
+  [class~="bg-white"],
+  [class~="bg-white/90"],
+  [class~="bg-white/80"],
+  [class~="bg-slate-50"],
+  [class~="bg-slate-50/80"],
+  [class~="bg-slate-50/70"],
+  [class~="bg-slate-100"],
+  [class~="bg-slate-200"],
+  [class~="bg-slate-200/80"],
+  [class~="border"]
+) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.80) 0%, rgba(241, 246, 255, 0.56) 100%);
+  backdrop-filter: blur(20px) saturate(200%);
+  -webkit-backdrop-filter: blur(20px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    inset 0 1.25px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(148, 163, 184, 0.14),
+    0 6px 16px -8px rgba(15, 23, 42, 0.18),
+    0 1.5px 4px -1px rgba(15, 23, 42, 0.06);
+}
+
+#app-root.liquid-theme button:where(:not(.gsi-material-button):not(.liquid-glass-tab):not(.liquid-glass-tab-active):not(.liquid-glass-btn-ai):not(.liquid-glass-btn-ai-active):not([class~="absolute"]):not([class~="inset-y-0"]):not([class~="bg-transparent"]):not(:disabled)):where(
+  [class~="bg-white"],
+  [class~="bg-white/90"],
+  [class~="bg-white/80"],
+  [class~="bg-slate-50"],
+  [class~="bg-slate-50/80"],
+  [class~="bg-slate-50/70"],
+  [class~="bg-slate-100"],
+  [class~="bg-slate-200"],
+  [class~="bg-slate-200/80"],
+  [class~="border"]
+):hover {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(235, 242, 255, 0.76) 100%);
+  border-color: rgba(255, 255, 255, 1);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(148, 163, 184, 0.16),
+    0 10px 22px -8px rgba(15, 23, 42, 0.22),
+    0 2px 6px -1px rgba(2, 94, 250, 0.08);
+}
+
+/* Slightly recessed slate pill look for secondary chips & tab switchers */
+#app-root.liquid-theme button:not(.gsi-material-button):not(.liquid-glass-tab):not(.liquid-glass-tab-active):is(
+  [class~="bg-slate-100"],
+  [class~="bg-slate-200"],
+  [class~="bg-slate-200/80"]
+) {
+  background: linear-gradient(180deg, rgba(241, 245, 252, 0.80) 0%, rgba(226, 232, 244, 0.62) 100%);
+  border-color: rgba(255, 255, 255, 0.78);
+}
+
+/* 2. Soft Sapphire / Indigo Tinted Glass (e.g. TEMPLATE, active sub-tabs, bordered indigo) */
+#app-root.liquid-theme button:not(.gsi-material-button):not(.liquid-glass-tab):not(.liquid-glass-tab-active):not(.liquid-glass-btn-ai):not(.liquid-glass-btn-ai-active):is(
+  [class~="bg-indigo-50"],
+  [class~="bg-indigo-50/50"],
+  [class~="bg-indigo-50/80"],
+  [class~="bg-indigo-100"],
+  [class~="bg-indigo-100/80"],
+  [class~="border-indigo-200"],
+  [class~="border-indigo-200/80"]
+) {
+  background: linear-gradient(180deg, rgba(239, 246, 255, 0.86) 0%, rgba(215, 230, 255, 0.64) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.90);
+  box-shadow:
+    inset 0 1.25px 0 rgba(255, 255, 255, 0.98),
+    inset 0 -1px 0 rgba(2, 94, 250, 0.14),
+    0 6px 16px -8px rgba(2, 94, 250, 0.28),
+    0 1px 4px -1px rgba(2, 94, 250, 0.10);
+}
+
+#app-root.liquid-theme button:not(.gsi-material-button):not(.liquid-glass-tab):not(.liquid-glass-tab-active):not(.liquid-glass-btn-ai):not(.liquid-glass-btn-ai-active):not(:disabled):is(
+  [class~="bg-indigo-50"],
+  [class~="bg-indigo-50/50"],
+  [class~="bg-indigo-50/80"],
+  [class~="bg-indigo-100"],
+  [class~="bg-indigo-100/80"],
+  [class~="border-indigo-200"],
+  [class~="border-indigo-200/80"]
+):hover {
+  background: linear-gradient(180deg, rgba(246, 250, 255, 0.96) 0%, rgba(206, 224, 255, 0.78) 100%);
+  border-color: rgba(255, 255, 255, 1);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    0 10px 22px -8px rgba(2, 94, 250, 0.34);
+}
+
+/* 3. Soft Purple Tinted Glass */
+#app-root.liquid-theme button:not(.gsi-material-button):is(
+  [class~="bg-purple-50"],
+  [class~="bg-purple-100"]
+) {
+  background: linear-gradient(180deg, rgba(248, 242, 255, 0.86) 0%, rgba(233, 219, 255, 0.64) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    inset 0 1.25px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(126, 34, 206, 0.14),
+    0 6px 16px -8px rgba(126, 34, 206, 0.26);
+}
+
+#app-root.liquid-theme button:not(.gsi-material-button):not(:disabled):is(
+  [class~="bg-purple-50"],
+  [class~="bg-purple-100"]
+):hover {
+  background: linear-gradient(180deg, rgba(252, 248, 255, 0.95) 0%, rgba(226, 208, 255, 0.78) 100%);
+  border-color: rgba(255, 255, 255, 1);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    0 10px 22px -8px rgba(126, 34, 206, 0.32);
+}
+
+/* 4. Primary QM Royal Blue Glass (matching #025EFA logo & AI active bubble) */
+#app-root.liquid-theme button:not(.gsi-material-button):not(.liquid-glass-btn-ai-active):is(
+  [class~="bg-indigo-600"],
+  [class~="bg-indigo-700"],
+  [class~="bg-blue-600"],
+  [class~="bg-blue-700"]
+) {
+  background: linear-gradient(180deg, rgba(20, 122, 255, 0.94) 0%, rgba(2, 94, 250, 0.90) 62%, rgba(0, 72, 210, 0.94) 100%);
+  backdrop-filter: blur(22px) saturate(210%);
+  -webkit-backdrop-filter: blur(22px) saturate(210%);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1.25px 0 rgba(255, 255, 255, 0.50),
+    inset 0 -1px 0 rgba(0, 46, 148, 0.32),
+    0 8px 22px -6px rgba(2, 94, 250, 0.46),
+    0 2px 6px -2px rgba(2, 94, 250, 0.22);
+}
+
+#app-root.liquid-theme button:not(.gsi-material-button):not(.liquid-glass-btn-ai-active):not(:disabled):is(
+  [class~="bg-indigo-600"],
+  [class~="bg-indigo-700"],
+  [class~="bg-blue-600"],
+  [class~="bg-blue-700"]
+):hover {
+  background: linear-gradient(180deg, rgba(36, 134, 255, 0.96) 0%, rgba(6, 102, 255, 0.94) 60%, rgba(0, 78, 224, 0.96) 100%);
+  border-color: rgba(255, 255, 255, 0.58);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.62),
+    inset 0 -1px 0 rgba(0, 46, 148, 0.34),
+    0 12px 26px -6px rgba(2, 94, 250, 0.52);
+}
+
+/* 5. Emerald Glass (Soft pills + Vibrant YWI / VALID toggles) */
+#app-root.liquid-theme button:not(.gsi-material-button):is(
+  [class~="bg-emerald-50"],
+  [class~="bg-emerald-100"]
+) {
+  background: linear-gradient(180deg, rgba(236, 253, 245, 0.88) 0%, rgba(209, 250, 229, 0.66) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    inset 0 1.25px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(5, 150, 105, 0.16),
+    0 6px 16px -8px rgba(5, 150, 105, 0.28);
+}
+
+#app-root.liquid-theme button:not(.gsi-material-button):not(:disabled):is(
+  [class~="bg-emerald-50"],
+  [class~="bg-emerald-100"]
+):hover {
+  background: linear-gradient(180deg, rgba(242, 255, 249, 0.96) 0%, rgba(196, 246, 222, 0.80) 100%);
+  border-color: rgba(255, 255, 255, 1);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    0 10px 22px -8px rgba(5, 150, 105, 0.34);
+}
+
+#app-root.liquid-theme button:not(.gsi-material-button):is(
+  [class~="bg-emerald-500"],
+  [class~="bg-emerald-600"],
+  [class~="bg-emerald-700"]
+) {
+  background: linear-gradient(180deg, rgba(24, 200, 140, 0.92) 0%, rgba(5, 150, 105, 0.90) 64%, rgba(4, 120, 87, 0.94) 100%);
+  backdrop-filter: blur(20px) saturate(200%);
+  -webkit-backdrop-filter: blur(20px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1.25px 0 rgba(255, 255, 255, 0.50),
+    inset 0 -1px 0 rgba(6, 78, 59, 0.28),
+    0 8px 20px -6px rgba(5, 150, 105, 0.44);
+}
+
+#app-root.liquid-theme button:not(.gsi-material-button):not(:disabled):is(
+  [class~="bg-emerald-500"],
+  [class~="bg-emerald-600"],
+  [class~="bg-emerald-700"]
+):hover {
+  background: linear-gradient(180deg, rgba(34, 211, 150, 0.96) 0%, rgba(8, 162, 114, 0.94) 62%, rgba(4, 128, 92, 0.96) 100%);
+  border-color: rgba(255, 255, 255, 0.58);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.62),
+    0 12px 24px -6px rgba(5, 150, 105, 0.50);
+}
+
+/* 6. Rose / Ruby Glass (Soft RESET/delete pills + Vibrant OFF / ERROR buttons) */
+#app-root.liquid-theme button:not(.gsi-material-button):is(
+  [class~="bg-rose-50"],
+  [class~="bg-rose-100"],
+  [class~="bg-red-50"]
+) {
+  background: linear-gradient(180deg, rgba(255, 241, 244, 0.88) 0%, rgba(255, 224, 230, 0.66) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    inset 0 1.25px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(225, 29, 72, 0.14),
+    0 6px 16px -8px rgba(225, 29, 72, 0.24);
+}
+
+#app-root.liquid-theme button:not(.gsi-material-button):not(:disabled):is(
+  [class~="bg-rose-50"],
+  [class~="bg-rose-100"],
+  [class~="bg-red-50"]
+):hover {
+  background: linear-gradient(180deg, rgba(255, 246, 248, 0.96) 0%, rgba(255, 212, 221, 0.80) 100%);
+  border-color: rgba(255, 255, 255, 1);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    0 10px 22px -8px rgba(225, 29, 72, 0.30);
+}
+
+#app-root.liquid-theme button:not(.gsi-material-button):is(
+  [class~="bg-rose-500"],
+  [class~="bg-rose-600"],
+  [class~="bg-rose-700"]
+) {
+  background: linear-gradient(180deg, rgba(251, 86, 114, 0.93) 0%, rgba(225, 29, 72, 0.90) 64%, rgba(190, 18, 60, 0.94) 100%);
+  backdrop-filter: blur(20px) saturate(200%);
+  -webkit-backdrop-filter: blur(20px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1.25px 0 rgba(255, 255, 255, 0.50),
+    inset 0 -1px 0 rgba(136, 19, 55, 0.28),
+    0 8px 20px -6px rgba(225, 29, 72, 0.42);
+}
+
+#app-root.liquid-theme button:not(.gsi-material-button):not(:disabled):is(
+  [class~="bg-rose-500"],
+  [class~="bg-rose-600"],
+  [class~="bg-rose-700"]
+):hover {
+  background: linear-gradient(180deg, rgba(255, 98, 126, 0.96) 0%, rgba(235, 36, 80, 0.94) 62%, rgba(198, 22, 66, 0.96) 100%);
+  border-color: rgba(255, 255, 255, 0.58);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.62),
+    0 12px 24px -6px rgba(225, 29, 72, 0.48);
+}
+
+/* 7. Amber Glass (Soft + Vibrant Autofix Tabel Excel) */
+#app-root.liquid-theme button:not(.gsi-material-button):is(
+  [class~="bg-amber-50"],
+  [class~="bg-amber-100"]
+) {
+  background: linear-gradient(180deg, rgba(255, 251, 235, 0.88) 0%, rgba(254, 240, 199, 0.66) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    inset 0 1.25px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(217, 119, 6, 0.16),
+    0 6px 16px -8px rgba(217, 119, 6, 0.26);
+}
+
+#app-root.liquid-theme button:not(.gsi-material-button):is(
+  [class~="bg-amber-500"],
+  [class~="bg-amber-600"],
+  [class~="bg-amber-700"]
+) {
+  background: linear-gradient(180deg, rgba(248, 178, 36, 0.94) 0%, rgba(217, 119, 6, 0.91) 64%, rgba(180, 83, 9, 0.95) 100%);
+  backdrop-filter: blur(20px) saturate(200%);
+  -webkit-backdrop-filter: blur(20px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.44);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1.25px 0 rgba(255, 255, 255, 0.54),
+    inset 0 -1px 0 rgba(120, 53, 15, 0.28),
+    0 8px 20px -6px rgba(217, 119, 6, 0.42);
+}
+
+#app-root.liquid-theme button:not(.gsi-material-button):not(:disabled):is(
+  [class~="bg-amber-500"],
+  [class~="bg-amber-600"],
+  [class~="bg-amber-700"]
+):hover {
+  background: linear-gradient(180deg, rgba(252, 190, 52, 0.96) 0%, rgba(226, 128, 10, 0.94) 62%, rgba(190, 88, 10, 0.96) 100%);
+  border-color: rgba(255, 255, 255, 0.60);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.64),
+    0 12px 24px -6px rgba(217, 119, 6, 0.48);
+}
+
+/* 8. Dark Smoked Obsidian Glass */
+#app-root.liquid-theme button:not(.gsi-material-button):is(
+  [class~="bg-slate-900"],
+  [class~="bg-slate-900/75"],
+  [class~="bg-slate-800"]
+) {
+  background: linear-gradient(180deg, rgba(51, 65, 85, 0.84) 0%, rgba(15, 23, 42, 0.88) 100%);
+  backdrop-filter: blur(22px) saturate(190%);
+  -webkit-backdrop-filter: blur(22px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1.25px 0 rgba(255, 255, 255, 0.30),
+    inset 0 -1px 0 rgba(2, 6, 23, 0.40),
+    0 10px 24px -8px rgba(2, 6, 23, 0.46);
+}
+
+#app-root.liquid-theme button:not(.gsi-material-button):not(:disabled):is(
+  [class~="bg-slate-900"],
+  [class~="bg-slate-900/75"],
+  [class~="bg-slate-800"]
+):hover {
+  background: linear-gradient(180deg, rgba(71, 85, 105, 0.90) 0%, rgba(15, 23, 42, 0.94) 100%);
+  border-color: rgba(255, 255, 255, 0.38);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.38),
+    0 12px 28px -8px rgba(2, 6, 23, 0.54);
+}
+
+/* 9. Subtle Frosted Lens Hover for Ghost / Borderless Icon & Cancel Buttons */
+#app-root.liquid-theme button:not(.gsi-material-button):not(.liquid-glass-tab):not(.liquid-glass-tab-active):not(.liquid-glass-btn-ai):not(.liquid-glass-btn-ai-active):not([class~="absolute"]):not([class~="inset-y-0"]):not([class~="flex-1"]):not([class~="underline"]):not([class~="border"]):not([class*="bg-"]):not(:disabled):hover {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(238, 244, 255, 0.52) 100%);
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.90),
+    0 4px 12px -6px rgba(15, 23, 42, 0.16);
+}
+
+/* Keep focus ring subtle & luminous on keyboard nav */
+#app-root.liquid-theme button:not(.gsi-material-button):focus-visible {
+  outline: none;
+  box-shadow:
+    inset 0 1.25px 0 rgba(255, 255, 255, 0.92),
+    0 0 0 3px rgba(2, 94, 250, 0.24);
+}
+
+/* Honor reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  #app-root.liquid-theme button:not(.gsi-material-button),
+  #app-root.liquid-theme button:not(.gsi-material-button):hover,
+  #app-root.liquid-theme button:not(.gsi-material-button):active {
+    transition: none;
+    transform: none;
+  }
 }
 
 /* Frosted table rows & sticky headers */
